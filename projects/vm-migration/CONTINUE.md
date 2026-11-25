@@ -8,6 +8,23 @@ Leia antes: o `CLAUDE.md` da raiz, o `CLAUDE.md` desta pasta, a tabela de Tarefa
 
 ## Onde parei
 
+### 25/11/2026 — revisão do Consultar API e variáveis
+
+Decisões T55 a T59 registradas em `decisions.md`, com exemplos e impacto no fim do arquivo.
+O Consultar API descobre rotas, parâmetros, corpo e respostas pela descrição openapi/swagger;
+a env var JSON habilita somente serviços. Sai o catálogo fixo da T13. O usuário preenche
+campos tipados e salva na versão da automação o mapeamento das listas JSON para colunas.
+
+Criar o bloco Calcular data/hora, cuja variável pode ser selecionada e inserida no campo em
+edição dos blocos seguintes, inclusive no corpo das requisições. A referência é resolvida na
+execução e preserva o cálculo relativo das datas.
+
+As D14 a D18 separam os detalhes ainda não aprovados: política de execução das operações,
+casos especiais das listas, paginação, escopo/base/fuso/sintaxe das variáveis e prévia SQL.
+As T55 a T59 ainda não foram implementadas. O contrato local e a GMUD citados abaixo descrevem
+o desenho anterior, até a T54, e precisam ser reconciliados antes da nova implementação.
+Os títulos, status e descrições dos cards não foram atualizados por este registro.
+
 ### 25/11/2026
 
 Tela Automações implementada nos quatro repositórios, em branches locais por card (commit local
@@ -46,11 +63,17 @@ Locais, sem upstream (25/11): no apl-shared-service, `feature/TS-5710-motor-auto
 
 ## Próximo passo
 
-1. Push e PRs na ordem dos conflitos; revisão; ensaio da migration no sandbox.
-2. Rotas de consulta: catálogo (TS-5726), platform-cessao (TS-5729, 5730, 5731) e data-lake-api
-   (TS-5742, 5743, 5732), depois da D5; decidir se a posição de ativos ganha o namespace
-   `/reports/queries` ou amplia a rota existente.
-3. Atualizar no Jira as descrições antigas (TS-5707, 5710, 5714–5716, 5719–5721) e a da TS-5709.
+1. Usar as T55 a T59 como desenho vigente e detalhar as D14 a D18; reconciliar o contrato local
+   e a GMUD antes de implementar ou publicar o novo desenho.
+2. Adaptar descoberta, requisições, mapeamento e variáveis no shared, BFF e front; conferir os
+   schemas das rotas de origem e a disponibilidade da descrição de cada serviço.
+3. Reavaliar a cobertura de dados das rotas do platform-cessao (TS-5729, 5730, 5731) e do
+   data-lake-api (TS-5742, 5743, 5732), mantendo a D5. A descoberta substitui o catálogo fixo,
+   mas não produz filtros ou dados que as APIs existentes não ofereçam.
+4. Integrar as branches na ordem dos conflitos, revisar e ensaiar a migration no sandbox antes
+   da publicação; preservar as definições de fluxo existentes ao adaptar os blocos.
+5. Atualizar pelo `/card` as descrições antigas afetadas pelo novo desenho, preservando os
+   status sincronizados até uma movimentação explícita. Nenhuma escrita no Jira foi feita aqui.
 
 ### Histórico
 

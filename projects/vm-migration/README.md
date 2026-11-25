@@ -20,12 +20,17 @@ outros devs.
   mantido pelo time, sem interromper a operação.
 - **Fora deste projeto:** a liquidação do Mercato Libero, que roda na mesma máquina mas vai para
   a Artemis V2 (`projects/artemis-v2/tasks/13-mercato-libero-settlement.md`).
-- **Fase atual:** só a estrutura. A implementação ainda não está definida.
+- **Fase atual:** implementação das Automações em branches locais; o desenho do Consultar API
+  e de variáveis de data/hora foi revisto em 25/11 (T55 a T59), ainda por implementar.
 
 ## Tarefas
 
 Uma tarefa por arquivo em `tasks/`; esta tabela é o índice. As tarefas 02 a 12, do envio de
 relatórios, ficam no épico "Migração VM" do Jira.
+
+Os títulos e status sincronizados abaixo preservam o histórico do plano. Para implementar o
+Consultar API, usar as [T55 a T59 e seu detalhamento](decisions.md#detalhamento-das-t55-a-t59),
+que substituem o catálogo fixo. Os detalhes de desenho em aberto são as D14 a D18.
 
 | # | Tarefa | Status |
 |---|---|---|
@@ -102,3 +107,12 @@ T16), o disparo reaproveita o módulo de e-mail do shared com cópia e anexo (T2
 e-mail ficam na mesma tabela do Envio de Relatórios (T25). Os blocos de arquivo viram "Buscar
 arquivos" e "Gravar arquivos" (T27), e os destinatários, inclusive clientes, ficam no Entra ID
 (T28). Em aberto: nome da tabela (D10) e como o cliente entra no Entra ID (D11).
+
+25/11/2026: o Consultar API passa a descobrir rotas e contratos pela descrição openapi/swagger
+dos serviços habilitados em env var JSON, sem lista manual de rotas nem catálogo fixo no
+shared (T55). Os parâmetros têm campos tipados e o usuário mapeia listas da resposta JSON
+para colunas, com mapeamento salvo na versão da automação (T56 e T57). Um novo bloco Calcular
+data/hora produz variáveis que aparecem para seleção nos blocos seguintes, inclusive nos
+campos e no corpo de requisições (T58 e T59). As mudanças de código ainda precisam ser feitas;
+política de operações, casos especiais de listas, paginação, detalhes das variáveis e prévia
+SQL permanecem nas D14 a D18. O registro não altera cards nem status no Jira.

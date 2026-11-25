@@ -6,6 +6,11 @@ Tags:
 
 Uma decisão por linha, com dono e data. Quando uma pendente fechar, ela vai para "Tomadas" com o motivo.
 
+Desenho vigente do Consultar API: T55 a T59, consolidadas em 25/11/2026. Substituem o catálogo
+fixo da T13. O bloco de cálculo de data/hora passa a produzir variáveis para os blocos
+seguintes. Os detalhes ainda não aprovados estão nas D14 a D18; os exemplos e o impacto na
+implementação estão no fim deste arquivo.
+
 ## Pendentes
 
 Em "Quem", quem decide.
@@ -19,6 +24,11 @@ Em "Quem", quem decide.
 | D5 | Envio de relatórios: quem valida o token que o shared-service usa para chamar o platform-cessao e o data-lake-api, o gateway ou cada serviço | Heitor, com infraestrutura | 13/11/2026 | hoje o shared chama o platform-cessao com um token cru no `Authorization`, que o serviço usa como identificador do parceiro e não confere (a rota de lastros nem o lê), e chama o data-lake-api sem token nenhum; o data-lake-api não tem autenticação no código [C] (17/11/2026). As rotas novas de relatório devolvem dados de clientes em lote; define a tarefa PC5 (tarefa 04) |
 | D10 | Nome novo da tabela de fluxos (`report_transfer.flows`) e das colunas, e o ajuste das tabelas de execução para arquivos gerados no meio do fluxo (T34). Proposta de 18/11: schema `automations` com `flows` (ganha `category`), `flow_versions` (T31) e `execution_steps`; `connections`, `execution_subflows` (era `execution_routes`, T41, T44) e `file_results` (era `execution_files`, T40, T45) também em `automations`. Resultado por nível na T46. Arquivos em três tabelas na T47, nomes na T49. Ajustes da T41, aprovados na T43: em `execution_routes`, as contagens de arquivo e as pastas aceitam `NULL`, usado quando o subfluxo não tem bloco de arquivo (0 continua querendo dizer "não achou nada"); entram `status`, `started_at`, `finished_at` e `error`; as linhas de todos os subfluxos nascem `PENDING` no começo da execução e são atualizadas conforme rodam, e o que não rodar termina `SKIPPED` ou `REVOKED`; `file_results` ganha `route_position`, a ligação com `execution_routes`, porque o nome do subfluxo pode se repetir. `execution_routes` ganha `generated` (arquivos gerados no subfluxo), e `found` continua sendo só o que veio da origem. `execution_files` ganha `origin` (`SOURCE` ou `GENERATED`), `delivery` (`STORAGE` ou `EMAIL`, vazio quando o arquivo falhou antes de ser entregue), `dispatch_key` (o e-mail em que foi anexo) e `step_position` (o bloco que gravou a linha). O arquivo gerado fica na área da execução no bucket do shared, e o `source` da linha aponta para lá. Linha para arquivo entregue (`SENT`), que falhou (`FAILED`) ou gerado e não entregue (status novo `GENERATED`, sem `delivery`, disponível para baixar); arquivo lido da origem e não entregue fica só na contagem. Colunas novas com padrão, sem reescrever dados. Muda a T10. Anexos do e-mail na T48 | Heitor | 18/11/2026 | um arquivo gerado não tem origem nem passa por filtro: misturá-lo em `found` e `selected` faria a contagem dizer coisas diferentes conforme o subfluxo |
 | D11 | Como os clientes entram no Entra ID (T28): como contato de e-mail, que é só um endereço e não entra no portal, ou como convidado, que é uma conta da empresa. Proposta: contato de e-mail | Heitor, com a TI | 17/11/2026 | o shared hoje só aceita usuários ao abrir um grupo: contatos são descartados [C] (`src/infra/graph/__init__.py:325`); convidado funciona sem mudar código, mas ganha login no ambiente da empresa |
+| D14 | Quais operações descobertas podem ser executadas pelo Consultar API (T55): liberar todo método documentado ou selecionar operações de consulta. Sugestão discutida, ainda não aprovada: marcação na própria descrição da operação, como `x-automation-read-only`, sem voltar a cadastrar caminhos na env var | Heitor | 25/11/2026 | descobrir uma operação não define a autorização para executá-la; o mesmo caminho pode oferecer leitura, alteração e exclusão, e um POST também pode ser uma consulta |
+| D15 | Regras de transformação do JSON em tabela além do mapeamento salvo da T57: seleção de uma lista como origem das linhas, listas de valores, listas internas, listas paralelas, campos ausentes, inferência e incompatibilidade de tipos. Sugestão: lista de objetos gera uma linha por objeto; campo ausente vira nulo; expansão de listas internas é explícita; listas paralelas só se associam por posição mediante configuração | Heitor | 25/11/2026 | evitar multiplicar linhas ou relacionar registros de listas sem correspondência; uma amostra não determina toda a estrutura possível da resposta |
+| D16 | Paginação do Consultar API: onde ficam as regras de cursor, página ou deslocamento, como identificar a última página, o tamanho das páginas e os limites por execução. Sugestão: configurar os campos enviados e recebidos, manter os filtros entre páginas e recusar cursor repetido | Heitor | 25/11/2026 | a descrição dos campos no openapi não define, por si só, como percorrer todas as páginas; as APIs usam convenções diferentes |
+| D17 | Detalhes das variáveis de data/hora (T58 e T59): escopo por subfluxo ou por fluxo, data base, fuso, operações disponíveis, sintaxe de expressões e representação das referências. Sugestões discutidas: referência da automação preservada em reprocessamentos, calendário do lake da T29, identificador estável separado do nome de exibição e validação de dependências ao remover ou mover blocos. Seletor guiado e editor `fx` são alternativas de interface, ainda não escolhas fechadas | Heitor | 25/11/2026 | a criação do bloco e o uso de suas saídas estão decididos; as regras precisam ser explícitas para que execuções agendadas e reprocessamentos obtenham o período esperado |
+| D18 | Apresentação da prévia no Consultar API genérico: a requisição e a resposta JSON são parte da T56; falta definir se o botão Ver SQL da T14 fica opcional para operações que o forneçam ou é substituído por Ver requisição. Sugestão: mostrar método, caminho, parâmetros e corpo resolvidos; SQL apenas quando existir contrato para obtê-lo | Heitor | 25/11/2026 | uma operação HTTP descoberta não precisa consultar banco nem oferecer SQL; a exigência de prévia SQL não pode ser presumida para toda operação |
 
 ## Tomadas
 
@@ -38,8 +48,8 @@ Em "Quem", quem decidiu.
 | T10 | No apl-shared-service, os Relatórios MP deixam de ser um módulo próprio e viram submódulo do `report_transfer`: cada camada vira um pacote (`business/`, `repository/`, `exceptions/`, `schemas/`, `viewer/`) com `mp_reports.py` e `receivables.py`, o envio de relatórios de recebíveis (aquisições, liquidações e estoque) que era o `report_transfer` inteiro. Nomes das tasks no Celery, `job_type` no agendador, rotas (`/report-transfer`, `/mp-reports`) e o schema `report_transfer` no Postgres não mudam | Heitor | 12/11/2026 | organizar o código sem migração de dados: o agendador guarda `report_transfer.*` e a fila guarda o nome das tasks; os jobs do MP seguem `mp_reports.*` para não aparecerem na tela de envio de relatórios, que lista pelo prefixo `report_transfer.` |
 | T11 | Os arquivos gerados dos Relatórios MP ficam no bucket `apl-shared-service`, que já existe, na pasta `mp-reports` (sem bucket novo). O bucket é da mesma conta do serviço: só `CFG_MP_REPORTS_OUTPUT_BUCKET` e `CFG_MP_REPORTS_OUTPUT_PREFIX` são próprios, e a região e as chaves vêm da credencial padrão (`CFG_AWS_*`), que precisa de acesso ao prefixo. O datatape (`ftp-lenders-capitalis`) também é interno e usa a mesma credencial padrão, sem chave própria; o acesso vem da lista de buckets existentes do `resources.yaml` no argocd. Faltando uma variável obrigatória, as rotas respondem 503 e o log diz quais faltam (só os nomes) | Heitor | 12/11/2026 | mesma conta: uma credencial a mais seria só mais um segredo para guardar e rodar |
 | T12 | **Substituída pela T22 em 17/11/2026.** Envio de relatórios (tarefa 02): a Origem da tela Envio de Relatórios aceita uma conexão do tipo API, ligada ao platform-cessao ou ao data-lake-api, com o token no Parameter Store. Não há bloco Consulta separado: o painel da Origem muda conforme o tipo da conexão | Heitor | 10/11/2026 | é o mesmo mecanismo do campo Bucket, que só aparece para S3 e GCS [C]; a paleta continua com uma origem só |
-| T13 | O catálogo de consultas que a tela oferece fica fixo no shared-service | Heitor | 10/11/2026 | um lugar só para filtros, tipos de campo e opções; a tela monta o formulário a partir dele |
-| T14 | A prévia SQL é gerada pelo microsserviço que executa a consulta e é só para leitura. A tela mostra também uma prévia dos dados | Heitor | 10/11/2026 | SQL montado fora do serviço poderia divergir do executado; a amostra de linhas confere mais do que o SQL para quem cuida do relatório |
+| T13 | **Substituída pela T55 em 25/11/2026.** O catálogo de consultas que a tela oferece fica fixo no shared-service | Heitor | 10/11/2026 | um lugar só para filtros, tipos de campo e opções; a tela monta o formulário a partir dele |
+| T14 | A prévia SQL é gerada pelo microsserviço que executa a consulta e é só para leitura. A tela mostra também uma prévia dos dados. A aplicação desta prévia ao Consultar API genérico está na D18 | Heitor | 10/11/2026 | SQL montado fora do serviço poderia divergir do executado; a amostra de linhas confere mais do que o SQL para quem cuida do relatório |
 | T15 | Bloco novo Gerar Arquivo, que transforma as linhas da consulta em xlsx ou csv antes do destino | Heitor | 10/11/2026 | depois dele o arquivo segue o caminho que já existe e pode ir também para SFTP ou S3 |
 | T16 | **Substituída pela T22 em 17/11/2026.** E-mail é um tipo de conexão só de destino, com destinatários escolhidos de uma lista. Assunto, corpo, anexos e condições ficam no bloco de destino | Heitor | 10/11/2026 | a mesma lista recebe relatórios diferentes; os campos do destino mudam conforme o tipo da conexão |
 | T17 | O platform-cessao ganha duas rotas de consulta: contratos e liquidação. Pagamento é uma granularidade da liquidação, não uma rota | Heitor | 10/11/2026 | uma linha recebida que traz o número da parcela gera um pagamento só [C]; a rota parte do processo e junta parcela, contrato e lote quando o relatório pede |
@@ -83,3 +93,165 @@ Em "Quem", quem decidiu.
 | T52 | Todo fluxo começa pelo bloco "Adicionar gatilho", já colocado e que não pode ser removido nem movido. Nele o usuário escolhe o gatilho: manual ou automático (agenda e horário); outras opções, como escutar um bucket do S3, entram depois. O gatilho é do fluxo inteiro, acima dos subfluxos, porque a agenda é do fluxo; agenda e horário saem dos dados da automação e vão para o bloco. A fonte da agenda continua sendo `scheduler.scheduled_jobs`, e a execução continua registrando o tipo em `job_executions.trigger_type`; o gatilho não gera linha em `execution_steps` | Heitor | 23/11/2026 | obrigar a escolha do gatilho em todo fluxo e deixar espaço para gatilhos novos |
 | T53 | A reordenação dos blocos por arrastar fica animada: os outros blocos abrem espaço e deslizam enquanto o bloco é arrastado, como o `Reorder` do Motion, sem áreas de "Solte aqui". No front em Angular, isso é o drag-and-drop do `@angular/cdk`, que já é dependência do whitelabel e já é usado no editor do Envio de Relatórios; o `Reorder` do Motion é só para React | Heitor | 23/11/2026 | reordenação mais limpa |
 | T54 | Aceitas as escolhas feitas na implementação das Automações (24/11/2026, branches locais), antes sem decisão (era D13): (1) subfluxo com falha não para os seguintes, a execução falha no fim; (2) parceiro, produto e variante únicos por categoria; (3) a migration reordena os blocos antigos em filtros, descompactar e renomear, a ordem em que o motor antigo já aplicava; (4) automação migrada fica ativa se tem agendamento ativo, a versão 1 usa o agendamento de nome em primeiro lugar e o ativo liga e desliga todos os agendamentos dela; (5) fórmula com precedência do Excel (`-2^2` = 4), célula vazia como 0, `ARRED` com metade para cima, `DIAS_UTEIS` contando os dois dias, e erro numa linha falha o bloco; (6) sem calendário, agendamento por dia útil fica ativo e tenta de novo, e ativar um exige o calendário; (7) o template do Disparar e-mail recebe até 500 linhas, e quem está em mais de um campo recebe uma vez; (8) `scheduler.scheduled_jobs.job_type` não é reescrito: os agendamentos existentes e os da tela antiga continuam `report_transfer.run_flow`, os da tela nova usam `automations.run_flow` | Heitor | 24/11/2026 | nenhuma das oito estava nas decisões; a (8) evita que as abas Agendamentos e Execuções do Envio de Relatórios fiquem vazias |
+| T55 | O Consultar API passa a descobrir caminhos, métodos, parâmetros, corpo e modelos de resposta a partir da descrição openapi/swagger dos serviços. A env var JSON habilita somente os serviços; a proposta intermediária de também listar rotas na variável é substituída por esta descoberta. URLs base, localização da descrição e credenciais continuam na configuração do serviço, pelo Parameter Store. O shared normaliza os formatos de descrição e fornece os metadados ao front. Substitui a T13 e o catálogo fixo de filtros e colunas discutido nas TS-5707, TS-5708 e TS-5726; a política de execução das operações é a D14 | Heitor | 25/11/2026 | adicionar ou alterar uma rota documentada não deve exigir recadastrar seu contrato no shared; o contrato fica junto da implementação no serviço de origem |
+| T56 | O usuário escolhe serviço e operação, preenche a requisição e obtém a resposta JSON para inspeção e mapeamento. A proposta inicial de edição JSON é refinada para um campo de texto por parâmetro, aceitando valores compatíveis com o tipo e as restrições declaradas. O corpo da requisição também aceita preenchimento e inserção de variáveis; sua estrutura vem da descrição da operação. O schema orienta e valida a entrada, em vez de um formulário fixo por consulta. Datas e horas calculadas em blocos anteriores podem preencher campos compatíveis (T58 e T59) | Heitor | 25/11/2026 | manter a flexibilidade de uma requisição HTTP com orientação de tipos; evitar depender de novos painéis específicos para cada filtro ou consulta |
+| T57 | O usuário escolhe os dados da resposta JSON que quer transformar em colunas, a partir dos campos em formato de lista. O mapeamento fica salvo na versão da automação: caminhos, chaves, nomes e tipos das colunas. A descoberta ajuda a configurar; cada execução aplica o mapeamento salvo e entrega colunas estáveis aos blocos seguintes. A API de origem não precisa devolver os nomes de colunas fixados no catálogo antigo. Os casos especiais de listas e inferência ficam na D15 | Heitor | 25/11/2026 | permitir montar relatórios sobre respostas diferentes sem codificar cada projeção no shared, preservando o contrato consumido por cálculo, agrupamento e geração de arquivos |
+| T58 | Criar o bloco Calcular data/hora, que produz uma variável reutilizável nos blocos seguintes. Regras relativas necessárias incluem primeiro e segundo dia útil deste mês, quinto dia útil de um mês atrás e sexto dia útil de três meses atrás. O cálculo passa a ser uma etapa explícita da automação, cuja saída é usada na requisição; a configuração deve preservar o comportamento relativo das execuções agendadas. Detalhes de interface, operações, data base e escopo ficam na D17 | Heitor | 25/11/2026 | calcular uma vez e reaproveitar a data ou hora nos consumidores, em vez de repetir regras dentro de cada campo do Consultar API |
+| T59 | As variáveis produzidas por blocos anteriores aparecem numa lista selecionável nos blocos consumidores. Ao clicar, o usuário insere a referência no campo em edição, na posição do cursor; isso também vale para o corpo da requisição. O vínculo é resolvido na execução, preservando a data relativa, e não vira uma data fixa obtida durante a configuração. A lista deve considerar a compatibilidade de tipos do campo. A representação dos vínculos e o tratamento de mudanças na sequência estão na D17 | Heitor | 25/11/2026 | tornar as saídas anteriores reutilizáveis durante o preenchimento e manter a validação dos parâmetros e do corpo da requisição |
+
+## Detalhamento das T55 a T59
+
+O desenho acima foi registrado em 25/11/2026. A implementação local descrita até a T54 ainda
+usa o catálogo fixo; a troca por descoberta de operações, o novo bloco e as referências entre
+blocos precisam ser implementados. As sugestões abaixo explicam os casos discutidos e não
+fecham as D14 a D18.
+
+### Descoberta dos serviços
+
+Exemplo da nova configuração, sem caminhos de rotas:
+
+```json
+{
+  "services": [
+    "platform-cessao",
+    "data-lake-api"
+  ]
+}
+```
+
+O nome definitivo da variável será escolhido na implementação. O shared obtém a descrição dos
+serviços habilitados, resolve as referências aos modelos e oferece ao front as operações e seus
+contratos. A biblioteca do serviço gera essa descrição a partir das rotas e dos modelos
+declarados; não é necessário criar um catálogo manual equivalente no shared.
+
+- `paths` descreve caminhos e métodos; `parameters`, os parâmetros de caminho e de consulta.
+- Na versão 3 do padrão, `requestBody` descreve o corpo e `components.schemas` reúne modelos.
+  Na versão 2, o corpo é um parâmetro `body` e os modelos ficam em `definitions`.
+- `responses` descreve as respostas documentadas. Campos JSON livres ou modelos incompletos
+  ainda precisam de uma resposta de teste, exemplo ou definição manual para detalhar os dados.
+- O schema informa tipos, restrições, obrigatoriedade, formatos, exemplos e enumerações. Um
+  parâmetro inteiro que identifica produto não fornece, por isso só, os produtos cadastrados.
+- A descoberta de uma operação não substitui a autenticação da D5 nem fecha a autorização da
+  D14. Também não cria filtros ou dados que a API de origem não ofereça.
+
+No código consultado em 25/11/2026 [C], o data-lake-api usa a versão 3 do padrão e condiciona o
+documento `/openapi.json` à configuração `CFG_FASTAPI_EXPOSE_DOCS`
+(`src/infra/fastapi/__init__.py`). O platform-cessao usa a versão 2, gerada pela biblioteca de
+rotas, com o documento padrão `/swagger.json` (`cessao/api/__init__.py`). Confirmar a
+disponibilidade e a completude dos documentos no ambiente faz parte da implementação.
+
+Referências do padrão: [versão 3](https://spec.openapis.org/oas/v3.1.2.html) e
+[versão 2](https://spec.openapis.org/oas/v2.0.html).
+
+### Requisição, resposta e tabela
+
+Sequência prevista: selecionar serviço e operação; preencher os campos tipados e o corpo;
+testar a requisição; inspecionar o JSON; escolher a lista e os campos; conferir a tabela e
+salvar o mapeamento na versão do fluxo. A forma final de apresentar objetos e listas do corpo
+precisa ser detalhada junto dos campos simples.
+
+Fluxo previsto entre as camadas:
+
+- Descoberta: front → BFF → shared → descrição do serviço habilitado → metadados normalizados
+  para o formulário.
+- Prévia: usuário preenche os campos → front → BFF → shared resolve variáveis e credenciais →
+  rota do serviço → resposta JSON → seleção da lista e das colunas → mapeamento salvo.
+- Execução agendada: agendador → worker/motor do shared → blocos Calcular data/hora →
+  Consultar API resolve as referências → rota do serviço → mapeamento da versão salva →
+  blocos seguintes.
+
+O contrato anterior de `GET /automations/queries` precisa ser revisto com a substituição do
+catálogo fixo. Os caminhos e formatos definitivos das rotas de descoberta e prévia do shared
+e do BFF não foram fechados nesta discussão.
+
+A proposta discutida para a D15 escolhe uma lista como origem das linhas. Seus itens viram
+registros e os campos selecionados de cada item viram colunas. Exemplo genérico de resposta:
+
+```json
+{
+  "items": [
+    {"codigo": "00123", "descricao": null},
+    {"codigo": "00456", "descricao": "Exemplo"}
+  ]
+}
+```
+
+O usuário selecionaria `/items`, depois `/codigo` e `/descricao` de cada item. A chave da
+coluna, seu nome e o tipo seriam salvos. Caminhos do padrão JSON Pointer foram sugeridos como
+representação interna; essa sintaxe não é uma exigência de digitação para o usuário.
+
+Casos discutidos para detalhar a D15:
+
+- Lista vazia com mapeamento salvo: preservar as colunas e produzir zero linhas, permitindo
+  que Parar se vazio encerre o subfluxo. Na primeira configuração, usar o schema da resposta,
+  um exemplo fornecido pelo usuário ou definição manual das colunas.
+- Inferência: considerar vários itens da amostra; um campo ausente ou nulo no primeiro item
+  pode existir nos seguintes. Um código textual como `00123` continua texto. Se a amostra não
+  determinar o tipo, pedir confirmação ou usar o tipo documentado.
+- Lista na raiz do JSON: permitir selecioná-la. Lista de valores: sugerida uma coluna de valor.
+- Lista interna a cada item: expansão explícita, com decisão de quais campos do registro pai
+  serão repetidos. Listas paralelas: não associar registros por posição sem regra definida.
+- A descoberta não deve redefinir automaticamente as colunas a cada rodada. Ainda é necessário
+  definir o tratamento de campos desaparecidos e de valores incompatíveis com o tipo salvo.
+
+### Paginação
+
+O caso de cursor discutido usa um parâmetro de consulta `cursor`, um `limit` e o campo
+`next_cursor` da resposta. A primeira chamada leva o cursor vazio; a seguinte reutiliza os
+filtros e envia o cursor recebido. Quando o próximo cursor é nulo, a busca termina. A lista
+escolhida para as linhas é coletada de cada página.
+
+Outros serviços podem usar número de página ou deslocamento. Os campos podem estar nos
+parâmetros ou no corpo. O formato definitivo da configuração, a condição de término e os
+limites de páginas e de linhas são a D16; não são dedutíveis apenas pelo nome dos parâmetros.
+
+### Datas relativas e variáveis
+
+A evolução discutida começou por datas relativas dentro dos campos da requisição. A T58
+concentra esse cálculo em um bloco anterior. Os quatro exemplos pedidos correspondem a:
+
+| Regra | Posição do dia útil | Deslocamento de mês |
+|---|---|---|
+| Primeiro dia útil deste mês | 1 | 0 |
+| Segundo dia útil deste mês | 2 | 0 |
+| Quinto dia útil de um mês atrás | 5 | -1 |
+| Sexto dia útil de três meses atrás | 6 | -3 |
+
+Para a D17, foram sugeridos um seletor guiado de regra, posição e mês, ou um editor de
+expressões `fx`. A função `DIA_UTIL_DO_MES(6; -3)` foi apenas um exemplo de sintaxe própria,
+não uma função já implementada. As strings por extenso propostas inicialmente podem ser
+avaliadas como atalhos; não há uma gramática aprovada.
+
+Também foram sugeridos: usar a referência da automação como base; preservá-la ao reprocessar;
+usar o calendário do lake da T29; mostrar o valor calculado para uma referência de teste;
+validar os valores resolvidos antes da chamada; informar falha quando faltar calendário ou o
+mês não tiver o dia útil solicitado. O fuso e a representação de datas, horas e datas com hora
+precisam ser definidos, incluindo sua compatibilidade com o schema da operação.
+
+Exemplo de sequência, sem fixar a sintaxe de armazenamento das referências:
+
+1. Calcular data/hora produz `data_inicio`.
+2. Outro Calcular data/hora produz `data_fim`.
+3. Consultar API usa as duas variáveis nos campos correspondentes, inclusive dentro do corpo.
+4. O mapeamento da resposta fornece as linhas para os blocos de cálculo e de arquivo.
+
+A seleção deve inserir o vínculo com a variável. O valor exibido numa prévia não congela a
+data nas futuras execuções. Para a D17, foram sugeridos identificadores estáveis, nomes de
+exibição editáveis, escopo inicial por subfluxo, validação de referências após remoção ou
+reordenação e bloqueio de referências a blocos posteriores. Esses detalhes não foram
+aprovados individualmente.
+
+### Impacto na implementação e nos planos anteriores
+
+- Adaptar o cadastro de operações e a prévia do shared, o repasse no BFF e o editor do front.
+  Reavaliar os escopos descritos nas TS-5707, TS-5708, TS-5710, TS-5718 e TS-5720/5721.
+- Adicionar ao motor variáveis tipadas e suas dependências, em paralelo às linhas e arquivos
+  da T24. O bloco de data/hora precisa poder preceder Consultar API e preservar os dados que
+  já passam pelo subfluxo. Essas são consequências técnicas do novo produtor de variáveis.
+- Adaptar validação, prévias, versões e dados fictícios ao novo formato, incluindo a leitura
+  das definições já existentes. Não registrar dados reais de resposta como parte do mapeamento.
+- Rever o contrato local e a GMUD antes de usá-los para implementar ou publicar o novo desenho.
+  Eles descrevem a entrega anterior até a T54.
+- A descoberta não cancela automaticamente as consultas de contratos, liquidação, estoque e
+  OCR: confirmar o que as rotas existentes cobrem e o que ainda precisa ser oferecido pelos
+  serviços. Os status sincronizados dos cards não foram alterados por este registro.
