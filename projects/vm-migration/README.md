@@ -20,8 +20,8 @@ outros devs.
   mantido pelo time, sem interromper a operação.
 - **Fora deste projeto:** a liquidação do Mercato Libero, que roda na mesma máquina mas vai para
   a Artemis V2 (`projects/artemis-v2/tasks/13-mercato-libero-settlement.md`).
-- **Fase atual:** implementação das Automações em branches locais; o desenho do Consultar API
-  e de variáveis de data/hora foi revisto em 25/11 (T55 a T59), ainda por implementar.
+- **Fase atual:** implementação das Automações em branches locais; o Consultar API foi revisto
+  em 26/11 para endpoint e corpo livres com variáveis anteriores (T60 e T61), ainda por implementar.
 
 ## Tarefas
 
@@ -29,8 +29,9 @@ Uma tarefa por arquivo em `tasks/`; esta tabela é o índice. As tarefas 02 a 12
 relatórios, ficam no épico "Migração VM" do Jira.
 
 Os títulos e status sincronizados abaixo preservam o histórico do plano. Para implementar o
-Consultar API, usar as [T55 a T59 e seu detalhamento](decisions.md#detalhamento-das-t55-a-t59),
-que substituem o catálogo fixo. Os detalhes de desenho em aberto são as D14 a D18.
+Consultar API, usar o [desenho vigente das T60 e T61](decisions.md#consultar-api-vigente), com
+T57 e T58 mantidas. Substitui o catálogo fixo e a descoberta via openapi. Os detalhes de desenho
+em aberto são as D14 a D19. O ponto de retomada está no [CONTINUE.md](CONTINUE.md).
 
 | # | Tarefa | Status |
 |---|---|---|
@@ -116,3 +117,11 @@ data/hora produz variáveis que aparecem para seleção nos blocos seguintes, in
 campos e no corpo de requisições (T58 e T59). As mudanças de código ainda precisam ser feitas;
 política de operações, casos especiais de listas, paginação, detalhes das variáveis e prévia
 SQL permanecem nas D14 a D18. O registro não altera cards nem status no Jira.
+
+26/11/2026: endpoint e corpo da requisição passam a ser digitados livremente no Consultar API,
+sem descoberta de rotas ou geração de campos pelo openapi (T60, substitui esses pontos das
+T55 e T56). As variáveis dos blocos anteriores ficam disponíveis para seleção e inserção no
+campo em edição, inclusive no corpo, em uma estrutura que o shared resolverá na execução
+(T61). Permanecem o mapeamento salvo (T57) e o bloco Calcular data/hora (T58). Sintaxe das
+referências e composição exata da requisição ficam na D19. Somente documentação nesta sessão,
+com handoff para retomada; nenhuma implementação ou escrita no Jira.

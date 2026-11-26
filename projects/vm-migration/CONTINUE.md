@@ -8,7 +8,30 @@ Leia antes: o `CLAUDE.md` da raiz, o `CLAUDE.md` desta pasta, a tabela de Tarefa
 
 ## Onde parei
 
+### 26/11/2026 — editor livre do Consultar API e handoff
+
+Handoff desta sessão: `~/projects/.workspace-private/projects/vm-migration/HANDOFF-20261126-api-request-editor.md`;
+ler inteiro antes de agir. Está fora do Git; o caminho alternativo mantém o arquivo em uma área
+gravável nesta sessão. O próprio handoff contém os comandos para atualizar/verificar sua coleta.
+
+T60 e T61 registradas em `decisions.md`: endpoint e corpo digitados livremente, sem descobrir
+rotas ou gerar campos pelo openapi. Variáveis de blocos anteriores aparecem para seleção e
+inserem uma referência no campo em edição, inclusive no endpoint e no corpo, como as operações
+nos blocos de cálculo. O shared deve reconhecer a estrutura e resolver os valores na execução.
+Nenhuma sintaxe de referência foi escolhida; o contrato do editor livre é a nova D19.
+
+Continuam T57 (mapeamento salvo) e T58 (Calcular data/hora). T55 e T56 ficam como histórico
+substituído nos pontos de descoberta e formulário. D14 e D18 foram ajustadas ao novo desenho;
+D15 a D17 seguem abertas. O contrato local e a GMUD anteriores precisam ser reconciliados.
+Pedido atendido somente com documentação: nenhuma implementação, alteração de branches dos
+serviços ou escrita no Jira. Não iniciar implementação ao retomar sem novo pedido do usuário.
+
+Sincronização do workspace indisponível nesta sessão: `git pull` falhou por permissões na
+configuração do SSH. Confirmar commits locais e sincronização antes de continuar.
+
 ### 25/11/2026 — revisão do Consultar API e variáveis
+
+Histórico: descoberta e formulário via openapi foram substituídos pelas T60 e T61 em 26/11.
 
 Decisões T55 a T59 registradas em `decisions.md`, com exemplos e impacto no fim do arquivo.
 O Consultar API descobre rotas, parâmetros, corpo e respostas pela descrição openapi/swagger;
@@ -63,17 +86,15 @@ Locais, sem upstream (25/11): no apl-shared-service, `feature/TS-5710-motor-auto
 
 ## Próximo passo
 
-1. Usar as T55 a T59 como desenho vigente e detalhar as D14 a D18; reconciliar o contrato local
-   e a GMUD antes de implementar ou publicar o novo desenho.
-2. Adaptar descoberta, requisições, mapeamento e variáveis no shared, BFF e front; conferir os
-   schemas das rotas de origem e a disponibilidade da descrição de cada serviço.
-3. Reavaliar a cobertura de dados das rotas do platform-cessao (TS-5729, 5730, 5731) e do
-   data-lake-api (TS-5742, 5743, 5732), mantendo a D5. A descoberta substitui o catálogo fixo,
-   mas não produz filtros ou dados que as APIs existentes não ofereçam.
-4. Integrar as branches na ordem dos conflitos, revisar e ensaiar a migration no sandbox antes
-   da publicação; preservar as definições de fluxo existentes ao adaptar os blocos.
-5. Atualizar pelo `/card` as descrições antigas afetadas pelo novo desenho, preservando os
-   status sincronizados até uma movimentação explícita. Nenhuma escrita no Jira foi feita aqui.
+1. Ler o handoff de 26/11 inteiro e conferir o estado local; a sessão encerrou após documentação.
+2. Usar T60/T61 com T57/T58 mantidas. Detalhar D19 (editor/referências) e revisar D14 a D18;
+   reconciliar contrato local, GMUD e tarefas. Implementar somente após novo pedido do usuário.
+3. Quando autorizado, adaptar requisições livres, variáveis e mapeamento no shared/BFF/front;
+   preservar definições existentes. A descoberta via openapi não é mais requisito.
+4. Reavaliar dados/filtros das rotas do platform-cessao (TS-5729/5730/5731) e data-lake-api
+   (TS-5742/5743/5732), mantendo a D5. O novo editor não cria dados ausentes nas APIs.
+5. Antes de publicar, revisar branches, migration e descrições dos cards pelo `/card`; preservar
+   status sincronizados até movimentação explícita. Resolver a sincronização SSH do workspace.
 
 ### Histórico
 
