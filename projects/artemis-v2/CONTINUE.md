@@ -1,5 +1,5 @@
 Status: em andamento
-Data: 26/11/2026
+Data: 30/11/2026
 Tags: artemis, v2, liquidacao, continuar
 
 # Continuar em outro chat
@@ -9,6 +9,25 @@ Leia antes: o `CLAUDE.md` da raiz, o `CLAUDE.md` desta pasta, a tabela de Tarefa
 Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do histórico de commits da pasta. O que aqui não está escrito, o README e o histórico não dizem: confira antes de afirmar.
 
 ## Onde parei
+
+### 30/11/2026
+
+**Passagem de chat (30/11, 20h, zeradas, incompletos e 581):** retomar pela passagem privada
+`~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261130-zeradas-incompletos-e-581.md`. O
+próximo chat desenvolve na cessão a TS-5749 (baixa das parcelas de valor zero) e a TS-5748 (fechar
+as parcelas restantes de contrato cancelado), as duas reabertas e em andamento desde 30/11.
+
+**Produto 581 no fluxo novo:** **[C]** configurado na tela em 30/11 às 19:46 (gatilho agendado;
+16:00, 17:00, 18:00 e 20:45; sem avisos). Faltam a EC2 de automações (lista de produtos migrados e
+os dois filtros só do 15 na autocorreção, feitos pelo usuário direto na máquina) e o parser (chave
+do produto e reinício do pod, pelo outro dev). Os dois precisam virar na mesma noite.
+
+**Achado:** **[C]** desde 24/11 as baixas das parcelas zeradas e dos cancelamentos incompletos do
+15 não são enviadas: o envio da EC2 bloqueia produto migrado, e nada no fluxo novo as substituiu.
+É o que a TS-5749 e a TS-5748 vão cobrir.
+
+**Alerta da tesouraria (28 e 29/11, produto 80):** **[C]** esperado: o 80 segue na EC2, que não
+fecha lotes no fim de semana.
 
 ### 26/11/2026
 
@@ -614,15 +633,14 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 
 ## Próximo passo
 
-1. **Totais guardados e cache (TS-5733 em várias tarefas):** aprovação do desenho refeito em 26/11
-   (`tasks/04-hot-data-and-config-cache-design.md`); depois o plano de implementação, os 5 cards da
-   seção 10 e os achados como cards da próxima sprint, pelo `/card`.
-2. **Travamento da migration:** cards de `idle_in_transaction_session_timeout` nos usuários
-   pessoais do banco, de `lock_timeout` na migration e do roteiro com `pg_blocking_pids`.
-3. **D43, fechamento e beat** (passagem `HANDOFF-20261126-d43-beat-e-entrega-conjunta.md`):
-   rodadas das 16h e 17h de 26/11 do 15 e o envio das 20:00 UTC do beat; os 9 recuos do 713 depois
-   do fechamento manual; aprovação da D43 e plano conjunto com a TS-5733 (uma entrega só).
-4. **Fechamento da janela:** conferir o comentário da GDM-374; TS-5925 para Concluído; Parte A do
-   guia e o resumo diário (C2).
-5. **D42 e D43 com o negócio.** Na próxima sprint: B31 e o menu lateral recolhido.
-6. **Sem data:** DBA (TS-5596, `EXPLAIN` da TS-5737, resumo diário); TS-5620 (D37, D38); S1 a S14.
+1. **TS-5749 e TS-5748** (passagem `HANDOFF-20261130-zeradas-incompletos-e-581.md`): desenho de
+   cada job para aprovação (fonte do dado, como nasce o pagamento, toggle, horário), depois branch.
+2. **581:** rodada das 20:45 de 30/11; depois da virada da EC2 e do parser, as do dia seguinte.
+3. **TS-5733 e D43** (uma entrega só): aprovação dos desenhos
+   (`tasks/04-hot-data-and-config-cache-design.md` e a passagem
+   `HANDOFF-20261126-d43-beat-e-entrega-conjunta.md`); card do beat parado.
+4. **Travamento da migration:** cards de `idle_in_transaction_session_timeout`, `lock_timeout` e
+   roteiro com `pg_blocking_pids`.
+5. **Janela de 24/11:** GDM-374, TS-5925 para Concluído, Parte A do guia e resumo diário (C2).
+6. **Depois:** D42 e D43 com o negócio; B31; DBA (TS-5596, `EXPLAIN` da TS-5737); TS-5620 (D37,
+   D38); S1 a S14.
