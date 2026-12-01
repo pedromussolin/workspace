@@ -7,7 +7,7 @@ Tipo: Mudança não programada
 
 ## Início / Fim
 
-01/12/2026, das 18:00 às 19:00 (horário de Brasília).
+01/12/2026, das 18:30 às 19:00 (horário de Brasília).
 
 ## Summary
 
@@ -54,6 +54,9 @@ Liquidação: pagamentos entram mais rápido no lote e baixas de R$ 0 pela cess�
 - Nenhum job liga sozinho: só o produto 15 é ligado depois do deploy. Os demais produtos seguem nos
   jobs da VM até migrarem.
 - Sem variável de ambiente, fila, worker ou dependência nova.
+
+**Há mudança no banco:** sim, só inserção: 11 agendamentos desligados e o histórico de criação
+deles, nos dois ambientes; nenhuma tabela, coluna ou índice novo.
 
 ## Prioridade
 
