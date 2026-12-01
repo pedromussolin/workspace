@@ -547,6 +547,24 @@ diz como foi confirmado; ao virar tarefa, mover para `tasks/`.
 - **Correção proposta:** decidir com o negócio entre a tela listar também os fundos dos lotes abertos ou a
   entrada no lote recusar contrato de fundo fora do produto. Card da próxima sprint.
 
+## B32 — Fila padrão do Celery acumula mensagens que nenhum worker consome
+
+- **Onde [C, código, cessão `c6f88ce39`]:** os workers sobem com `-Q` numa lista fixa de filas
+  (`entrypoint.sh:51`) e nenhum consome a fila padrão `celery`. Task sem rota em `task_routes`
+  (`cessao/app_factory.py:66`) vai para ela e nunca roda. Além disso, o beat acrescenta sozinho a
+  `celery.backend_cleanup` (todo dia às 04:00), porque a cessão não tem result backend, e ela também cai na
+  fila padrão.
+- **Como foi confirmado [C, sandbox, 01/12]:** as tasks da TS-5749 e da TS-5748 nasceram sem rota; a execução
+  manual ficou `pendente` até a rota entrar (`6800f76d7` e `cbe8eca81`). A varredura de presas marca a execução
+  como `falha` depois de 2 h e não publica de novo.
+- **Alcance [C, painel do broker, 01/12]:** mensagens paradas na fila `celery`: produção 1.862, staging 667,
+  sandbox 577; o segundo ambiente de produção tem 1, que expira. O ritmo bate com uma por dia da
+  `backend_cleanup`. **[H]** pode haver task de negócio antiga no meio: revisar o conteúdo em produção antes de
+  purgar.
+- **Correção proposta:** rotear ou desligar a `backend_cleanup`; estender o teste
+  `test_toda_tarefa_agendavel_tem_fila_propria` a toda task registrada; purgar a fila por ambiente depois da
+  revisão. Card da próxima sprint.
+
 ## Menores
 
 - `export_batches` no BFF está sem `self` (`business.py:326-328`); a rota

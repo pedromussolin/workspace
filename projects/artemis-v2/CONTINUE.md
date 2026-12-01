@@ -1,5 +1,5 @@
 Status: em andamento
-Data: 30/11/2026
+Data: 01/12/2026
 Tags: artemis, v2, liquidacao, continuar
 
 # Continuar em outro chat
@@ -9,6 +9,23 @@ Leia antes: o `CLAUDE.md` da raiz, o `CLAUDE.md` desta pasta, a tabela de Tarefa
 Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do histórico de commits da pasta. O que aqui não está escrito, o README e o histórico não dizem: confira antes de afirmar.
 
 ## Onde parei
+
+### 01/12/2026
+
+**Passagem de chat (01/12, 13h30, release de produção):** retomar pela passagem privada
+`~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261201-release-zeradas-incompletos-producao.md`.
+**[C]** TS-5749 e TS-5748 homologadas na sandbox (produto 15, tag `sand-c6c1054`): as duas
+execuções em `sucesso`, sem parcela a baixar. Cards em Ready Deploy. A release de produção de
+01/12 ainda não foi montada.
+
+**Correção da fila:** **[C]** as duas tasks novas não tinham rota no Celery e caíam na fila
+padrão, que nenhum worker consome; a rota para `liquidacao_lote_celery` e um teste que exige rota
+para toda tarefa agendável entraram nas branches originais (`6800f76d7`, `cbe8eca81`). O acúmulo
+da fila padrão virou o B32.
+
+**Achados para a próxima sprint:** tela no front para ligar e desligar os jobs por produto e rodar
+um dia que faltou; B32; medir na réplica a consulta das zeradas do produto 4 (~1m52s na sandbox)
+antes de ligar a linha dele.
 
 ### 30/11/2026
 
@@ -645,9 +662,9 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 
 ## Próximo passo
 
-1. **TS-5749 e TS-5748** (passagem `HANDOFF-20261130-zeradas-incompletos-sandbox-e-prod.md`):
-   testar na sandbox, subir em produção em 01/12 (5749 antes da 5748), ligar as linhas do 15 e
-   rodar os dias de cancelamento desde 24/11.
+1. **TS-5749 e TS-5748** (passagem `HANDOFF-20261201-release-zeradas-incompletos-producao.md`):
+   release de produção de 01/12 (5749 antes da 5748), ligar as linhas do 15 e rodar os dias de
+   cancelamento desde 24/11; propor os cards dos achados (tela dos jobs, B32, produto 4).
 2. **581:** em 01/12, conferir no Datadog depois das 18:00 se a EC2 ainda tenta fechar o 581;
    depois da virada da EC2 e do parser, as rodadas do dia seguinte.
 3. **TS-5733 e D43** (uma entrega só): aprovação dos desenhos
