@@ -1,13 +1,13 @@
 # GMUD — release de 01/12/2026 (liquidação: trava do lote aberto e baixas de R$ 0)
 
-> **Status (01/12/2026):** rascunho; janela, tipo e prioridade a confirmar com o usuário. PR da
-> release aberta, ainda sem merge.
+> **Status (01/12/2026):** janela e tipo confirmados pelo usuário. PR da release aberta, ainda sem
+> merge.
 
 Tipo: Mudança não programada
 
 ## Início / Fim
 
-01/12/2026, das 21:00 às 22:00 (horário de Brasília), depois do último fechamento de lotes do Mercato Libero (20:45).
+01/12/2026, das 18:00 às 19:00 (horário de Brasília).
 
 ## Summary
 
@@ -82,7 +82,12 @@ Sim
 - **Deploy no meio de uma tarefa** → o pod que sai tem 30 s para terminar e depois é morto; a
   mensagem volta à fila (`acks_late`, confirmação só depois de processar) e o pod novo refaz;
   reenvio de pagamento é recusado pelo índice único (`hash_liquidacao`, `produto_id`) → segura:
-  janela às 21:00, sem arquivo do Mercato Libero chegando.
+  às 18:00 o arquivo do Mercato Libero do dia já entrou.
+- **Deploy junto do fechamento das 18:00 do Mercato Libero** (produto 15 fecha por horário às
+  16:00, 17:00, 18:00 e 20:45) → um fechamento interrompido volta à fila e o pod novo refaz, e
+  refazer é seguro porque o fechamento só pega pagamento sem lote; com o beat reiniciando, o
+  disparo atrasado em até 15 min ainda sai (`AGENDAMENTO_ATRASO_TOLERADO_SEGUNDOS`) → segura: trocar
+  a tag só depois do "Fechamento de lotes por horário concluído" das 18:00 (passo 2).
 - **Baixa de R$ 0 em parcela que ainda tem saldo** (critério errado) → a parcela fecharia sem
   receber → segura: o critério é o do lake; 13 e 8 casos testados contra Postgres; só o produto 15
   liga; enquanto o lote não vai para a administradora, o pagamento sai com
@@ -114,8 +119,9 @@ Sim
    afetam a imagem).
 
 **Janela (só a cessão)**
-2. Um commit no `platform-cessao-argocd` com a tag nova em `asgard-production` e `viva-production`.
-   Conferir com `git merge-base --is-ancestor` que a tag é o merge da #2831.
+2. Depois do "Fechamento de lotes por horário concluído" das 18:00 no Datadog, um commit no
+   `platform-cessao-argocd` com a tag nova em `asgard-production` e `viva-production`. Conferir com
+   `git merge-base --is-ancestor` que a tag é o merge da #2831.
 3. Conferir: job de migration concluído e o Alembic (o controle de versão do banco) em
    `3c6d1e8f5a27` nos dois bancos; pods prontos; a versão nova servindo no Datadog; nenhum erro novo
    na cessão.
