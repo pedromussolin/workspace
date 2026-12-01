@@ -6,11 +6,11 @@ assignee = "dev-ae95329f82"
 reporter = "dev-ae95329f82"
 
 [tracker]
-status = "in_progress"
+status = "done"
 priority = "Medium"
 due = 2026-11-24
 sprint = "TETRIS - Sprint 16.6.41"
-synced = 2026-11-23
+synced = 2026-11-30
 +++
 # TS-5624: tela de configuração do produto (Cessão e Liquidação) — plano de implementação
 

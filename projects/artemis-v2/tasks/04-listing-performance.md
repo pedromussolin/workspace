@@ -8,9 +8,8 @@ reporter = "dev-ae95329f82"
 [tracker]
 status = "todo"
 priority = "Medium"
-due = 2026-11-24
-sprint = "TETRIS - Sprint 16.6.41"
-synced = 2026-11-23
+sprint = ""
+synced = 2026-11-30
 +++
 # 04 — Performance das listagens de lotes
 

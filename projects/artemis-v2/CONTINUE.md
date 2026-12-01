@@ -12,6 +12,18 @@ Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do hi
 
 ### 30/11/2026
 
+**Passagem de chat (30/11, 21h30, TS-5749 e TS-5748 na sandbox):** retomar pela passagem privada
+`~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261130-zeradas-incompletos-sandbox-e-prod.md`.
+**[C]** As duas tarefas estão na cessão, commitadas, com PR para a sandbox (#2816, depois #2817) e
+os cards em validação; produção em 01/12. A cessão lê o próprio banco na réplica com o critério da
+EC2 (o valor nominal atual do lake sai das tabelas da cessão) e publica a baixa de R$ 0 pela mesma
+porta do arquivo de liquidação. Cada produto tem uma linha de agendamento, criada desligada, que
+liga e desliga a tarefa. O 15 ficou sem essas baixas desde 24/11: a zerada pega o acumulado na
+primeira rodada, e os cancelamentos rodam dia a dia (`dia`) a partir de 24/11.
+
+**581 em 30/11:** **[C]** a rodada das 20:45 rodou sem nada a fechar; a EC2 fechou o 581 pela
+última vez às 18:02, antes da configuração.
+
 **Passagem de chat (30/11, 20h, zeradas, incompletos e 581):** retomar pela passagem privada
 `~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261130-zeradas-incompletos-e-581.md`. O
 próximo chat desenvolve na cessão a TS-5749 (baixa das parcelas de valor zero) e a TS-5748 (fechar
@@ -633,9 +645,11 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 
 ## Próximo passo
 
-1. **TS-5749 e TS-5748** (passagem `HANDOFF-20261130-zeradas-incompletos-e-581.md`): desenho de
-   cada job para aprovação (fonte do dado, como nasce o pagamento, toggle, horário), depois branch.
-2. **581:** rodada das 20:45 de 30/11; depois da virada da EC2 e do parser, as do dia seguinte.
+1. **TS-5749 e TS-5748** (passagem `HANDOFF-20261130-zeradas-incompletos-sandbox-e-prod.md`):
+   testar na sandbox, subir em produção em 01/12 (5749 antes da 5748), ligar as linhas do 15 e
+   rodar os dias de cancelamento desde 24/11.
+2. **581:** em 01/12, conferir no Datadog depois das 18:00 se a EC2 ainda tenta fechar o 581;
+   depois da virada da EC2 e do parser, as rodadas do dia seguinte.
 3. **TS-5733 e D43** (uma entrega só): aprovação dos desenhos
    (`tasks/04-hot-data-and-config-cache-design.md` e a passagem
    `HANDOFF-20261126-d43-beat-e-entrega-conjunta.md`); card do beat parado.

@@ -8,11 +8,11 @@ blocks = ["TS-5738"]
 docs = ["14-phase0-design.md"]
 
 [tracker]
-status = "in_progress"
+status = "done"
 priority = "Medium"
 due = 2026-11-24
 sprint = "TETRIS - Sprint 16.6.41"
-synced = 2026-11-23
+synced = 2026-11-30
 +++
 # 14 — Esteira de baixa que não aguenta lote gigante
 
