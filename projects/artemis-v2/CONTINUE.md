@@ -12,6 +12,14 @@ Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do hi
 
 ### 01/12/2026
 
+**Passagem de chat (01/12, 19h40, depois do deploy):** retomar pela passagem privada
+`~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261201-ts6011-em-producao-e-solucao-definitiva.md`.
+Release de 01/12 (TS-6011, TS-5749, TS-5748) em produção desde ~19h10, nos dois ambientes da
+cessão; GMUD GDM-378 (não programada). Jobs de baixa R$ 0 ligados no 15 e no 581, dias de
+cancelamento rodados (todos com zero); zeradas rodam pela primeira vez em 02/12 às 15:30. Cards
+das três em Concluído, com as horas. Decisão nova: os agendamentos por produto vão para a aba
+Liquidação da tela de configuração do produto.
+
 **Passagem de chat (01/12, 16h, hotfix TS-6011):** retomar pela passagem privada
 `~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261201-hotfix-ts6011-e-solucao-definitiva.md`.
 **[C]** Desde 25/11 a entrada no lote aberto trava o vigente com `FOR UPDATE` até o commit da
@@ -672,12 +680,12 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 
 ## Próximo passo
 
-1. **TS-6011, hoje** (passagem `HANDOFF-20261201-hotfix-ts6011-e-solucao-definitiva.md`): push,
-   sandbox, release, GMUD e produção; em 02/12, a entrada no lote do 80 no Datadog. Depois, o
-   levantamento e o desenho da solução definitiva da esteira, que sobe em 03/12.
-2. **TS-5749 e TS-5748** (passagem `HANDOFF-20261201-release-zeradas-incompletos-producao.md`):
-   release de produção (5749 antes da 5748), linhas do 15, dias de cancelamento desde 24/11.
-3. **581:** Datadog depois das 18:00 (a EC2 ainda tenta fechar o 581?).
+1. **02/12 de manhã** (passagem `HANDOFF-20261201-ts6011-em-producao-e-solucao-definitiva.md`):
+   TS-6011 em produção (mediana da entrada do 80 < 150 ms, hora dos 95%, fechamento esperando
+   trava) e Alembic em `3c6d1e8f5a27`; depois das 15:30, a primeira rodada das zeradas.
+2. **Solução definitiva da esteira** (sobe em 03/12): levantamento com números e desenho para
+   aprovação na quarta.
+3. **Achados** da passagem (seção 4) pela `task-shaping`, com a tela dos agendamentos por produto.
 4. **TS-5733 e D43:** aprovação dos desenhos (`tasks/04-hot-data-and-config-cache-design.md`,
    `HANDOFF-20261126-d43-beat-e-entrega-conjunta.md`); card do beat parado.
 5. **Depois:** cards da migration (`idle_in_transaction_session_timeout`, `lock_timeout`,
