@@ -1,7 +1,7 @@
 # GMUD — release de 01/12/2026 (liquidação: trava do lote aberto e baixas de R$ 0)
 
-> **Status (01/12/2026):** janela e tipo confirmados pelo usuário. PR da release aberta, ainda sem
-> merge.
+> **Status (01/12/2026):** criada no portal como GDM-378 (Mudança não programada), janela de 01/12
+> das 18:30 às 19:00. PR da release aberta, ainda sem merge.
 
 Tipo: Mudança não programada
 
