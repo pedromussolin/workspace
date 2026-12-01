@@ -33,7 +33,8 @@ para toda tarefa agendável entraram nas branches originais (`6800f76d7`, `cbe8e
 da fila padrão virou o B32.
 
 **Achados para a próxima sprint:** tela no front para ligar e desligar os jobs por produto e rodar
-um dia que faltou; B32; medir na réplica a consulta das zeradas do produto 4 (~1m52s na sandbox)
+um dia que faltou (decidido em 01/12: entra nas tarefas, na aba Liquidação da configuração do
+produto, com o BFF; ver `decisions.md`); B32; medir na réplica a consulta das zeradas do produto 4 (~1m52s na sandbox)
 antes de ligar a linha dele.
 
 ### 30/11/2026
