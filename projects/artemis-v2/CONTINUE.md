@@ -12,6 +12,21 @@ Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do hi
 
 ### 01/12/2026
 
+**Passagem de chat (01/12, 19h45, revisão dos desenhos TS-5733 e D43):** retomar pela passagem
+privada `~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261201-revisao-ts5733-d43-e-logs.md`.
+- **A revisão:** 26 e 27/11, por 4 agentes (nomes, implementação de cada desenho e negócio pelos
+  logs), com réplica e Datadog.
+- **4 bloqueios:**
+  - a exclusão em cascata não desconta da L4;
+  - o interruptor não desliga o gatilho;
+  - o CI não tem Postgres;
+  - a guarda da remessa fechada não guarda.
+- **13 perguntas ao usuário,** sem resposta.
+- **[C] Lista quebrada:** a lista de pagamentos da linha do lote aberto, em "Fechar lotes", deu 500 em
+  20 de 21 chamadas de 24/11 21:00 a 27/11 ~15:20 UTC, com mediana de ~15,7 min.
+- **O que não mudou:** os desenhos e o `decisions.md`. Parte da D43 depende da solução definitiva da
+  esteira.
+
 **Passagem de chat (01/12, 19h40, depois do deploy):** retomar pela passagem privada
 `~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261201-ts6011-em-producao-e-solucao-definitiva.md`.
 Release de 01/12 (TS-6011, TS-5749, TS-5748) em produção desde ~19h10, nos dois ambientes da
@@ -686,8 +701,9 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 2. **Solução definitiva da esteira** (sobe em 03/12): levantamento com números e desenho para
    aprovação na quarta.
 3. **Achados** da passagem (seção 4) pela `task-shaping`, com a tela dos agendamentos por produto.
-4. **TS-5733 e D43:** aprovação dos desenhos (`tasks/04-hot-data-and-config-cache-design.md`,
-   `HANDOFF-20261126-d43-beat-e-entrega-conjunta.md`); card do beat parado.
+4. **TS-5733 e D43:** a revisão está pronta, com 13 perguntas sem resposta (passagem
+   `HANDOFF-20261201-revisao-ts5733-d43-e-logs.md`). Antes, ver se a lista da linha do lote aberto
+   ainda dá 500. O card do beat continua parado.
 5. **Depois:** cards da migration (`idle_in_transaction_session_timeout`, `lock_timeout`,
    `pg_blocking_pids`); janela de 24/11 (GDM-374, TS-5925, Parte A, C2); D42, D43, B31, DBA,
    TS-5620, S1 a S14.
