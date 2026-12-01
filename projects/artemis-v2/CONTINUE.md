@@ -12,6 +12,15 @@ Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do hi
 
 ### 01/12/2026
 
+**Passagem de chat (01/12, 16h, hotfix TS-6011):** retomar pela passagem privada
+`~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261201-hotfix-ts6011-e-solucao-definitiva.md`.
+**[C]** Desde 25/11 a entrada no lote aberto trava o vigente com `FOR UPDATE` até o commit da
+esteira, e o produto 80 ficou em ~70 entradas por segundo; em 01/12 o processamento do Mercato
+Libero terminou às 12:20, depois do envio das 11:20. A TS-6011 (trava compartilhada só na entrada)
+está commitada em `hotfix/TS-6011-trava-compartilhada-entrada-lote-aberto`, sem push, e sobe hoje.
+A solução definitiva da esteira sobe em 03/12, sem mudar entrada nem saída e sem índice novo sem
+necessidade (`decisions.md`).
+
 **Passagem de chat (01/12, 13h30, release de produção):** retomar pela passagem privada
 `~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261201-release-zeradas-incompletos-producao.md`.
 **[C]** TS-5749 e TS-5748 homologadas na sandbox (produto 15, tag `sand-c6c1054`): as duas
@@ -662,16 +671,14 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 
 ## Próximo passo
 
-1. **TS-5749 e TS-5748** (passagem `HANDOFF-20261201-release-zeradas-incompletos-producao.md`):
-   release de produção de 01/12 (5749 antes da 5748), ligar as linhas do 15 e rodar os dias de
-   cancelamento desde 24/11; propor os cards dos achados (tela dos jobs, B32, produto 4).
-2. **581:** em 01/12, conferir no Datadog depois das 18:00 se a EC2 ainda tenta fechar o 581;
-   depois da virada da EC2 e do parser, as rodadas do dia seguinte.
-3. **TS-5733 e D43** (uma entrega só): aprovação dos desenhos
-   (`tasks/04-hot-data-and-config-cache-design.md` e a passagem
+1. **TS-6011, hoje** (passagem `HANDOFF-20261201-hotfix-ts6011-e-solucao-definitiva.md`): push,
+   sandbox, release, GMUD e produção; em 02/12, a entrada no lote do 80 no Datadog. Depois, o
+   levantamento e o desenho da solução definitiva da esteira, que sobe em 03/12.
+2. **TS-5749 e TS-5748** (passagem `HANDOFF-20261201-release-zeradas-incompletos-producao.md`):
+   release de produção (5749 antes da 5748), linhas do 15, dias de cancelamento desde 24/11.
+3. **581:** Datadog depois das 18:00 (a EC2 ainda tenta fechar o 581?).
+4. **TS-5733 e D43:** aprovação dos desenhos (`tasks/04-hot-data-and-config-cache-design.md`,
    `HANDOFF-20261126-d43-beat-e-entrega-conjunta.md`); card do beat parado.
-4. **Travamento da migration:** cards de `idle_in_transaction_session_timeout`, `lock_timeout` e
-   roteiro com `pg_blocking_pids`.
-5. **Janela de 24/11:** GDM-374, TS-5925 para Concluído, Parte A do guia e resumo diário (C2).
-6. **Depois:** D42 e D43 com o negócio; B31; DBA (TS-5596, `EXPLAIN` da TS-5737); TS-5620 (D37,
-   D38); S1 a S14.
+5. **Depois:** cards da migration (`idle_in_transaction_session_timeout`, `lock_timeout`,
+   `pg_blocking_pids`); janela de 24/11 (GDM-374, TS-5925, Parte A, C2); D42, D43, B31, DBA,
+   TS-5620, S1 a S14.
