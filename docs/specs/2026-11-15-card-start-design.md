@@ -65,7 +65,8 @@ name resolve; per repo: found under `repo_roots`, clean tree (`status --porcelai
 exists. **Git**, per repo in order: `git switch -c <branch> --no-track <remote>/<base>` (or the
 worktree form). **Card**: write the draft, run the preview code path, print the code.
 
-Name: kind from the card's neutral type (`bug` → `fix`, any other → `feature`), `--kind` wins.
+Name: kind from the card's neutral type (`bug` → `fix`, `hotfix` → `hotfix`, any other →
+`feature`), `--kind` wins.
 Slug from the title: drop the leading `[PREFIX]` groups, fold accents, lowercase, keep `[a-z0-9]+`
 words, drop pt-BR stop words, first 5 words, cut at a word boundary to at most 40 characters.
 

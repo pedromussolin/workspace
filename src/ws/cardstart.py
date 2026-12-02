@@ -62,8 +62,12 @@ def branch_slug(title: str) -> str:
     return "-".join(kept)
 
 
+KIND_BY_TYPE = {"bug": "fix", "hotfix": "hotfix"}
+"""The branch kind of a card type; any other type is a `feature`."""
+
+
 def kind_for(card_type: str | None) -> str:
-    return "fix" if card_type == "bug" else "feature"
+    return KIND_BY_TYPE.get(card_type or "", "feature")
 
 
 def branch_name(kind: str, ref: str, slug: str) -> str:

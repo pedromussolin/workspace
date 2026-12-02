@@ -45,7 +45,7 @@ def test_title_prefix():
         ("task", "feature"),
         ("feature", "feature"),
         ("improvement", "feature"),
-        ("hotfix", "feature"),
+        ("hotfix", "hotfix"),
         (None, "feature"),
     ],
 )
