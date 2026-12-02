@@ -1,5 +1,5 @@
 Status: em andamento
-Data: 01/12/2026
+Data: 02/12/2026
 Tags: artemis, v2, liquidacao, continuar
 
 # Continuar em outro chat
@@ -9,6 +9,33 @@ Leia antes: o `CLAUDE.md` da raiz, o `CLAUDE.md` desta pasta, a tabela de Tarefa
 Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do histórico de commits da pasta. O que aqui não está escrito, o README e o histórico não dizem: confira antes de afirmar.
 
 ## Onde parei
+
+### 02/12/2026
+
+**Produtos 4, 81 e 1406 no fluxo novo:**
+- **[C]** Cessão gravada às 18:58 pela API, com o script privado
+  `scripts/migrar_produtos_fluxo_novo.sh`: gatilho agendado; 16:00, 17:00, 18:00 e 20:45; sem
+  avisos (log "Horários de fechamento do produto gravados"). Cancelamentos incompletos ligados nos
+  três; zeradas do 4 e do 81 seguem desligadas.
+- **[C]** EC2 de automações: commit `6a32300` às 19:22, com `PRODUTOS_MIGRADOS = {4, 15, 81, 581,
+  1406}`. A autocorreção tira o fundo inteiro quando todos os produtos dele migraram (NP e NPL) e,
+  no fundo do 80 e do 81, só o 81. Conferida no código e testada no Python 3.11. Na EC2 só resta
+  o 80.
+- Parser: com o outro dev (chave de cada produto e reinício do pod). **[H]** virou hoje; validar
+  em 03/12 por volta de 05:26.
+- **[C]** Não é preciso fechar o lote aberto antigo antes de virar: o fechamento por horário pega
+  todo vigente aberto do produto (`cessao/api/liquidacao/refact.py:2896`, `origin/master`
+  `89afecbd3`); só vigente sem fundo fica de fora. `acumula_liquidacoes` e a modalidade
+  `acumulado` não mudam mais o comportamento.
+
+**Zeradas às 03:00:** decisão do Pietro (`decisions.md`), com o script privado
+`scripts/mudar_horario_zeradas.sh`. **[H]** Gravação a confirmar pela próxima execução das linhas
+do 15 e do 581.
+
+**Rodada das zeradas de 02/12, 15:30:** **[C]** no Datadog não há o log "Baixa de parcelas zeradas
+publicada" nem erro, estouro de tempo ou execução presa. O resultado está em
+`GET /agendamento/execucoes?modulo=liquidacao`. A consulta tem limite de 120 s
+(`cessao/api/liquidacao/parcelas_zeradas.py`).
 
 ### 01/12/2026
 
@@ -695,15 +722,17 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 
 ## Próximo passo
 
-1. **02/12 de manhã** (passagem `HANDOFF-20261201-ts6011-em-producao-e-solucao-definitiva.md`):
+1. **03/12, 4, 81 e 1406:** parser publicando às 05:26; nada da EC2 para eles; rodadas por
+   horário e cancelamentos às 15:30 no Datadog; zeradas do 15 e do 581 às 03:00.
+2. **02/12 de manhã** (passagem `HANDOFF-20261201-ts6011-em-producao-e-solucao-definitiva.md`):
    TS-6011 em produção (mediana da entrada do 80 < 150 ms, hora dos 95%, fechamento esperando
    trava) e Alembic em `3c6d1e8f5a27`; depois das 15:30, a primeira rodada das zeradas.
-2. **Solução definitiva da esteira** (sobe em 03/12): levantamento com números e desenho para
+3. **Solução definitiva da esteira** (sobe em 03/12): levantamento com números e desenho para
    aprovação na quarta.
-3. **Achados** da passagem (seção 4) pela `task-shaping`, com a tela dos agendamentos por produto.
-4. **TS-5733 e D43:** a revisão está pronta, com 13 perguntas sem resposta (passagem
+4. **Achados** da passagem (seção 4) pela `task-shaping`, com a tela dos agendamentos por produto.
+5. **TS-5733 e D43:** a revisão está pronta, com 13 perguntas sem resposta (passagem
    `HANDOFF-20261201-revisao-ts5733-d43-e-logs.md`). Antes, ver se a lista da linha do lote aberto
    ainda dá 500. O card do beat continua parado.
-5. **Depois:** cards da migration (`idle_in_transaction_session_timeout`, `lock_timeout`,
+6. **Depois:** cards da migration (`idle_in_transaction_session_timeout`, `lock_timeout`,
    `pg_blocking_pids`); janela de 24/11 (GDM-374, TS-5925, Parte A, C2); D42, D43, B31, DBA,
    TS-5620, S1 a S14.
