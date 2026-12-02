@@ -538,6 +538,48 @@ def test_unmerged_commit_holds_the_card(clone, git, branch, commit, push, tags):
     assert position.holding.branch.endswith("feature/TS-103-b")
 
 
+def sandbox_copy_with_its_own_commit(repo, branch, commit, merge, push):
+    """The card's branch, its `-sdbx` copy with a commit made there (a migration join), the copy
+    in sandbox, another card's branch that merged sandbox, and the card's branch in master."""
+    branch(repo, "feature/TS-103-x")
+    commit(repo, "feat(TS-103): x")
+    push(repo, "feature/TS-103-x")
+    merge(repo, "feature/TS-103-x", "feature/TS-103-x-sdbx")
+    commit(repo, "chore(TS-103): junta a migration da tarefa com a head da sandbox")
+    push(repo, "feature/TS-103-x-sdbx")
+    merge(repo, "feature/TS-103-x-sdbx", "sandbox")
+    push(repo, "sandbox")
+    merge(repo, "sandbox", "feature/TS-200-y-sbx")
+    push(repo, "feature/TS-200-y-sbx")
+    merge(repo, "feature/TS-103-x", "master")
+    push(repo, "master")
+
+
+def test_commit_made_on_the_sandbox_copy_does_not_hold_the_card(
+    clone, git, branch, commit, merge, push, tags
+):
+    repo = clone("demo-api")
+    sandbox_copy_with_its_own_commit(repo, branch, commit, merge, push)
+    deploy = tags({"a.yaml": values(head(git, repo, "master"))})
+    result, warnings = positions([repo, deploy], {"TS-103"}, board(), TODAY, set())
+    assert (result["TS-103"].rung, result["TS-103"].environment) == (4, "production")
+    assert result["TS-103"].holding is None
+    assert warnings == []
+
+
+def test_copy_commit_holds_the_card_once_its_branch_is_gone(
+    clone, git, branch, commit, merge, push, tags
+):
+    repo = clone("demo-api")
+    sandbox_copy_with_its_own_commit(repo, branch, commit, merge, push)
+    git(repo, "branch", "-q", "-D", "feature/TS-103-x")
+    git(repo, "push", "-q", "origin", "--delete", "feature/TS-103-x")
+    deploy = tags({"a.yaml": values(head(git, repo, "master"))})
+    result, _ = positions([repo, deploy], {"TS-103"}, board(), TODAY, set())
+    assert result["TS-103"].holding.reached == "sandbox"
+    assert result["TS-103"].holding.branch == "feature/TS-103-x-sdbx"
+
+
 def test_personal_repo_commit_does_not_hold_a_deployed_card(clone, git, commit, push, tags):
     repo = clone("demo-api")
     commit(repo, "fix: TS-105 a")

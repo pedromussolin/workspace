@@ -19,6 +19,8 @@ FETCH_WORKERS = 8
 CLOCK_SKEW_DAYS = 30
 DONE_RUNG = RUNG[Status.DONE]
 FIELD_SEPARATOR = "\x1f"
+COPY_SUFFIX = "-sdbx"
+"""The suffix of a branch's sandbox copy, which goes to sandbox and never further."""
 
 
 @dataclass(frozen=True)
@@ -118,6 +120,63 @@ def _commits(
     return found
 
 
+def _copy_commits(repo: Path, keys: set[str], cfg: BoardConfig, since: date) -> dict[str, set[str]]:
+    """Per card, the commits its `-sdbx` copies have and its other branches and the base branch
+    lack. Among them, those carrying the card's key were made on a copy (a migration join, say):
+    they reach sandbox and never production. A card whose only branches are copies is left out:
+    nothing tells a copy commit apart there."""
+    output = git_out(
+        repo, "for-each-ref", "--format=%(refname)", "refs/heads", f"refs/remotes/{cfg.remote}"
+    )
+    refs = [ref for ref in lines(output) if not ref.endswith("/HEAD")]
+    base = cfg.base_for(repo.name)
+    base_refs = (f"refs/heads/{base}", f"refs/remotes/{cfg.remote}/{base}")
+    bases = [ref for ref in refs if ref in base_refs]
+    found: dict[str, set[str]] = {}
+    for key in sorted(keys):
+        mine = [ref for ref in refs if key in keys_in(ref)]
+        copies = [ref for ref in mine if ref.endswith(COPY_SUFFIX)]
+        own = [ref for ref in mine if not ref.endswith(COPY_SUFFIX)]
+        if copies and own:
+            only = git_out(
+                repo,
+                "rev-list",
+                "--no-merges",
+                f"--since={since.isoformat()}",
+                *copies,
+                "--not",
+                *own,
+                *bases,
+            )
+            found[key] = set(lines(only))
+    return found
+
+
+def _without_copy_commits(
+    repo: Path,
+    commits: list[tuple[str, str, set[str]]],
+    cfg: BoardConfig,
+    since: date,
+    warnings: list[str],
+) -> list[tuple[str, str, set[str]]]:
+    """`commits` without the cards each one was made for on a copy; on a git failure, all of
+    them (the card stays held) and a warning."""
+    if not commits:
+        return commits
+    keys = set().union(*(wanted for _, _, wanted in commits))
+    try:
+        made_on_copy = _copy_commits(repo, keys, cfg, since)
+    except (RuntimeError, OSError) as error:
+        warnings.append(f"repo {repo.name}: sandbox copies not checked ({error})")
+        return commits
+    kept = []
+    for sha, subject, wanted in commits:
+        left = {key for key in wanted if sha not in made_on_copy.get(key, set())}
+        if left:
+            kept.append((sha, subject, left))
+    return kept
+
+
 def _environment_branches(repo: Path, cfg: BoardConfig) -> set[str]:
     """Branches of every environment the repo's profile declares, switched off or not."""
     names: set[str] = set()
@@ -144,7 +203,7 @@ def _holding_branch(
         if name not in skip and not name.endswith("/HEAD") and not name.startswith("(")
     ]
     with_key = [name for name in names if key in keys_in(name)]
-    own = [name for name in with_key if not name.endswith("-sdbx")]
+    own = [name for name in with_key if not name.endswith(COPY_SUFFIX)]
     return next(iter(own or with_key or names), None)
 
 
@@ -252,6 +311,7 @@ def positions(
         except (RuntimeError, OSError) as error:
             warnings.append(f"repo {repo.name}: left out ({error})")
             continue
+        commits = _without_copy_commits(repo, commits, cfg, since, warnings)
         if not commits:
             continue
         try:

@@ -49,8 +49,11 @@ cards with commits still in "a fazer". The causes:
   merged; the reason is shown, so the user decides.
 - **D7. Evidence is a commit, not a branch.** A piece is a non-merge commit whose subject carries
   the key (word boundary: `TS-554` never matches `TS-5549`), by any author. Merge commits are left
-  out, so the `-sdbx` copies and the release merges add nothing. Local commits count for "in
-  progress"; only remote refs count for the environments.
+  out, so the `-sdbx` copies and the release merges add nothing. A commit made on a card's
+  `-sdbx` copy (a migration join, say), which the card's other branches and the base branch lack,
+  is left out for that card too: it goes to sandbox and never to production. When the card has
+  no branch besides its copies, its copy commits count, since nothing tells them apart. Local
+  commits count for "in progress"; only remote refs count for the environments.
 - **D8. Tested in the sandbox is the user's word.** Validation → ready for deploy has git proof
   only when the code reaches `master` (D2). Before that, the daily asks "Testado na sandbox?" for
   cards in validation for at least one workday.
