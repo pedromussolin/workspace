@@ -565,6 +565,58 @@ diz como foi confirmado; ao virar tarefa, mover para `tasks/`.
   `test_toda_tarefa_agendavel_tem_fila_propria` a toda task registrada; purgar a fila por ambiente depois da
   revisão. Card da próxima sprint.
 
+## B33 — Compromisso de saldo não registrado em lotes de 14 fundos
+
+- **Onde [C, código, cessão `89afecbd3`]:** `registrar_compromisso_tolerante`
+  (`cessao/shared/saldo_liquidacao/compromisso.py:59`) engole o erro e loga o aviso "Nao foi possivel registrar o
+  compromisso de saldo do lote". O erro vem de `conta_conciliacao` (`compromisso.py:11-23`), que exige
+  exatamente 1 conta vinculada no fundo.
+- **Efeito:** segundo o comentário do código, o lote não é descontado do disponível da conta e "vira saldo
+  fantasma para o próximo da conta".
+- **Como foi confirmado [C, Datadog, 25/11 a 02/12]:** 416 avisos em 399 lotes, todos `ValueError` e
+  `origem: sem_conciliacao`, em 14 fundos e 18 produtos. Os fundos com mais avisos: 3 (151), 36 (83), 506 (36),
+  605 (30) e 704 (30). Na sessão de 01/12 o aviso tinha sido visto só no fundo 36.
+- **[H]:** os fundos não têm conta vinculada cadastrada (zero, não duas). Validar na réplica: contas do tipo
+  `vinculada` por fundo nesses 14 fundos. Com zero contas, o aviso é ruído; com duas ou mais, há risco de
+  comprometer a conta errada.
+- **Correção proposta:** depende da validação: cadastrar a conta, rebaixar o aviso quando o fundo não usa conta
+  vinculada, ou tratar a duplicidade. Insumo da solução definitiva da esteira.
+
+## B34 — Consultas do monitor e da Autocorreção passam de 3 minutos na réplica
+
+- **Onde [C, repo de automações `87c3eb9`]:** a tela Tesouraria → Monitor de liquidações diárias
+  (`Projetos/0. Front/main.py:2761`, `/liquidacoes`) e a Autocorreção, ambas com junção em `liquidacao_raw`.
+- **Como foi confirmado [C, sessão de 01/12]:** em dia forte (01/12, ~776 mil pagamentos do produto 80), as duas
+  consultas passaram de 3 minutos na réplica.
+- **Correção proposta:** medir com `EXPLAIN` na réplica e recortar por `data_criacao` ou `proc_id`, que têm
+  índice. Insumo da solução definitiva da esteira.
+
+## B35 — Autocorreção roda sem log e a das 10h não reenvia o que chega depois
+
+- **Onde [C, repo de automações `87c3eb9`]:** o botão do portal (`Projetos/0. Front/main.py:2926`,
+  `/autocorrecao_mp`) dispara a Autocorreção como processo solto, sem log em lugar nenhum.
+- **Efeito [C, sessão de 01/12]:** um fundo ficou em 94,3% (847.114 de 898.020 linhas); ~50,9 mil linhas do arquivo
+  não chegaram à cessão, sem erro nas rotas de liquidação no Datadog. A Autocorreção rodada à mão à tarde
+  reenviou ~52,4 mil linhas, e a fila da cessão zerou às 15:51.
+- **[H]:** a rodada das 10h encerrou a conferência com a cessão ainda atrasada. Sem log, não há como provar.
+- **Correção proposta:** log de cada rodada (início, fim, linhas reenviadas) no Datadog; reconferir depois da
+  fila da cessão zerar. Insumo da solução definitiva da esteira (perdas da VM para a cessão).
+
+## B36 — O Datadog não monitora a réplica
+
+- **Onde [C, sessão de 01/12]:** o monitoramento de banco do Datadog cobre o primário da cessão, não a réplica.
+- **Efeito:** a lentidão das consultas da VM e do monitor (B34) não aparece no Datadog.
+- **Correção proposta:** ligar o monitoramento de banco na réplica. Insumo da solução definitiva da esteira.
+
+## B37 — E-mail de processamento não soma o PPV do produto 15
+
+- **Onde [C, repo de automações `87c3eb9`]:** `Mercato_Libero/Emails/Mail_Valores_Processados.py` não trata o
+  PPV. O `Mail_Valores_Diários.py` ("Valor Conciliado", 11:20) extrai o PPV (`extrair_ppv`, linha 56), e a tela do
+  monitor também o soma ao esperado.
+- **Efeito:** a porcentagem do e-mail "Resultado do Processamento Diário" (9h a 11h) diverge da tela e do Valor
+  Conciliado.
+- **Correção proposta:** somar o PPV no e-mail de processamento, com a mesma consulta do Valor Conciliado.
+
 ## Menores
 
 - `export_batches` no BFF está sem `self` (`business.py:326-328`); a rota
