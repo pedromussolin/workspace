@@ -85,3 +85,28 @@ Datadog, `v2.LogsApi.aggregateLogs`, `env:production`:
   `count` com `type: timeseries` e `interval: 10m`;
 - fechamentos: query `"Fechamento de lote fake concluído"`, agrupar por `@status` e `@reason`
   (`missing: none`), `max` de `@duration_ms`; falhas: `"Falha no fechamento de lote fake"`.
+
+## Pagamentos sem lote e capacidade (02/12, ~15:00) [C]
+
+- **Sem lote, na réplica:** pagamentos criados desde 01/12 00:00 UTC (30/11, 21:00 em Brasília) com
+  `liquidacao_lote_id` nulo: 41, todos de 02/12 entre 08:14 e 08:15, produtos 4 (33) e 1406 (8), com a
+  liquidação em `cadastrado`. Nenhum pagamento de 01/12 está sem lote, inclusive as ~52,4 mil linhas
+  reenviadas pela Autocorreção à tarde (B35) e os 739 recuos de 01/12. Consulta: `liquidacao_pagamento`
+  junto de `liquidacao_processo` (pelo uuid), `liquidacao_lote_id is null and data_criacao >=
+  '2026-12-01'`, contagem por dia, produto e estado; usa o índice parcial de `data_criacao` dos
+  pagamentos sem lote.
+- **Sem lote, no Datadog:** evento "Pagamento de liquidação ficou sem lote aberto". 01/12 até o deploy:
+  739 (80: 674; 4: 30; 15: 22; 1637: 13). Do deploy até 02/12 às 08:00: 0. 02/12: 41 (4: 33; 1406: 8),
+  todos `OperationalError` por trava (`@recuos_por_trava` igual à contagem). **[H]** algo segurou a
+  linha do vigente dessas chaves por mais de 2 s às 08:14; o próximo fechamento da chave leva esses
+  avulsos, como levou os de 01/12.
+- **"Erro na esteira" em 02/12:** 6, nenhum da máquina de estados da liquidação
+  (`estados_desembolso.py`: 3; `estados_cessao.py`: 2; `estados_baixa.py`: 1).
+- **Tempo de worker por pagamento:** spans `celery.run` indexados (amostra que favorece os lentos), 02/12
+  das 09:30 às 10:50: `esteira_liquidacao` com mediana de 243 ms, média de 285 ms e p95 de 453 ms;
+  `persistir_payload_liquidacao` com mediana de 91 ms e média de 104 ms. São ~0,39 s de worker por
+  pagamento: com 4 réplicas de 16 processos, o teto dos workers fica em ~165 pagamentos por segundo.
+- **CPU do banco principal da cessão** (`aws.rds.cpuutilization`, média de 30 min): 02/12, 83% das
+  10:00 às 10:30, com ponto máximo de 99%; 01/12, 98% das 11:00 às 11:30. Até 834 commits por segundo
+  no pico de 02/12. A réplica ficou abaixo de 35% na média de 30 min. **[H]** a esteira é a maior parte
+  dessa carga: o pico da CPU coincide com o pico da chegada.

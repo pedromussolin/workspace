@@ -26,6 +26,7 @@ o motivo — é o que evita rediscutir depois.
 
 | Data | Decisão | Motivo |
 |---|---|---|
+| 02/12/2026 | Nada da esteira sobe em 03/12: a solução definitiva perde a data de 03/12 (linha de 01/12 abaixo) | Pietro: "Não vamos mexer em nada para amanhã". Com o TS-6011, em 02/12 o produto 80 não teve recuo por trava e chegou a 95% às 10:30, e nenhum pagamento de 01/12 está sem lote ([evidência](evidence/release-2026-12-01-validation.md)) |
 | 01/12/2026 | Os agendamentos por produto da liquidação (baixa das parcelas zeradas, TS-5749, e dos cancelamentos incompletos, TS-5748) entram na tela de configuração do produto do portal, aba Liquidação: ligar, desligar e rodar um dia que faltou. Vai para as tarefas | Pietro. Hoje só se ligam pela API da cessão: o BFF esconde da lista e recusa na alteração todo agendamento com `produto_id` no payload (`src/modules/product_settings/business.py:125`, `:216` e `:233`) |
 | 01/12/2026 | Solução definitiva da esteira da liquidação: não muda a entrada nem a saída do fluxo (a mesma rota recebe os pagamentos; as mesmas tabelas e estados que a EC2 lê; os mesmos lotes e e-mails). A mudança fica dentro da cessão | Pietro |
 | 01/12/2026 | Nenhum índice novo sem necessidade comprovada por medição | Pietro |
