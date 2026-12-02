@@ -7,9 +7,9 @@ esteira da liquidação.
 
 - **Fontes:** Datadog (logs, `env:production`); réplica de produção (só leitura); código da
   cessão no commit `89afecbd3`, o que está em produção.
-- **Consulta feita em:** 02/12/2026, ~11:45 de Brasília. Horários em Brasília (UTC−3).
-- **Atualizar:** depois das 15:30 de 02/12 (primeira rodada das zeradas) e depois do fechamento das
-  20:45.
+- **Consulta feita em:** 02/12/2026, ~11:45 de Brasília; atualizada às ~17:40 (zeradas e
+  fechamentos da tarde). Horários em Brasília (UTC−3).
+- **Atualizar:** depois do fechamento das 20:45 de 02/12.
 
 ## Versão em produção [C]
 
@@ -56,25 +56,50 @@ Eventos `"Fechamento de lote fake concluído"` e `"Falha no fechamento de lote f
   `refact.py:121`); se esperasse, falharia com o motivo "em uso por outro processo"
   (`FAKE_BATCH_CLOSING_BUSY_REASON`, `refact.py:350`).
 
-Os fechamentos do Mercato Libero de 02/12 rodam das 16:00 às 20:45: pendentes (ver abaixo).
+### 02/12, de 11:44 a 17:35 [C]
+
+- 75 eventos "concluído": 73 `closed` (mediana de 0,7 s, máximo de 41,9 s, no produto 1901) e 2
+  `failed` com o motivo de tempo limite (`FAKE_BATCH_CLOSING_TIMEOUT_REASON`, `refact.py:346`).
+  Nenhum falhou por trava ocupada. O 15 e o 581 fecharam uma vez cada (23,4 s e 6,9 s).
+- As 2 falhas são da mesma linha do produto 1043, `origem:*:1043:457:209`, pedidas às 12:57 e às
+  13:06. Cada uma levou ~481 s, o `FAKE_BATCH_CLOSING_STATEMENT_TIMEOUT_MS` (480 s, `refact.py:120`):
+  uma consulta passou do limite e o banco a cancelou, e o `QueryCanceled` vira o motivo de tempo
+  limite (`refact.py:4067`). A outra linha do 1043 (`origem:*:1043:1282:209`) fechou em 0,7 s às
+  12:57. Até 17:35, nenhum pedido novo da linha 457:209.
+- Spans indexados das 12:55 às 13:16 (amostra que favorece os lentos): 2 consultas de 480 s no
+  `postgres`, a contagem de pagamentos por lote (`SELECT liquidacao_pagamento.liquidacao_lote_id,
+  count(...)`) com `NOT EXISTS` sobre parcela, contrato e processo; o trecho do código ainda não foi
+  localizado. Na mesma janela, a tela: `GET /liquidacao/fake-batches` com 18 spans acima de 60 s
+  (máximo de 360 s) e `GET /liquidacao/fake-batches/payments` com um de 782 s. **[H]** carga no
+  banco ou plano ruim nessas consultas; falta o plano (`EXPLAIN`) na réplica.
 
 ## Jobs de baixa de R$ 0 (TS-5748 e TS-5749)
 
 - **Cancelamentos incompletos [C]:** ligados em 01/12, ~19:28, para os produtos 15 e 581. Dias
   rodados: 15 de 24/11 a 01/12 e 581 em 30/11 e 01/12, todos `sucesso`, com `total=0` e
   `contratos=0` (`contratos` conta contratos com parcela aberta,
-  `cessao/api/liquidacao/cancelamentos_incompletos.py:137`).
-- **Parcelas zeradas:** ligadas para 15 e 581; primeira rodada em 02/12 às 15:30. Pendente.
+  `cessao/api/liquidacao/cancelamentos_incompletos.py:137`). Em 02/12, às 15:30, `sucesso` nos
+  dois, com `total=0` e `contratos=0`.
+- **Parcelas zeradas [C]:** ligadas para 15 e 581. A primeira rodada, em 02/12 às 15:30, falhou nos
+  dois: a consulta das parcelas na réplica passou do limite de 2 min
+  (`TIMEOUT_CONSULTA_PARCELAS_ZERADAS_MS`, `cessao/api/liquidacao/parcelas_zeradas.py:37`) e foi
+  cancelada (`QueryCanceled`), das 15:30:01 às 15:32:01. Nada foi publicado: não há o evento "Baixa
+  de parcelas zeradas publicada" (`parcelas_zeradas.py:131`). O limite é constante no código, sem
+  variável de ambiente. **[H]** a consulta percorre as parcelas não fechadas de todas as cessões
+  cadastradas do produto, com a subconsulta do pago em lote enviado por parcela
+  (`parcelas_zeradas.py:44`); falta o plano na réplica.
+- **Consulta das rodadas:** na réplica, `agendamento` junto de `agendamento_execucao` (pelo
+  `agendamento_id`), filtro pela `tarefa` e pelo dia de `previsto_para`; colunas `status`,
+  `iniciado_em`, `finalizado_em`, `resultado` e `erro`.
 - Produtos 4, 80, 81 e 1406 desligados até saírem da VM de automações; no segundo ambiente, nada
   ligado.
 
 ## Pendentes
 
-1. Depois das 15:30 de 02/12: evento "Baixa de parcelas zeradas publicada" do 15 e do 581 (total,
-   `proc_id`).
-2. Fechamentos de 02/12, das 16:00 às 20:45: status, `reason` e duração; se algum falhou por trava
-   ocupada.
-3. Fechamento das 20:45: se levou as baixas das zeradas.
+1. Zeradas do 15 e do 581: sem mudança, a rodada de 03/12 às 15:30 falha do mesmo jeito.
+2. Linha `origem:*:1043:457:209`: sem fechar desde as 13:06 de 02/12; descobrir qual consulta passou
+   de 480 s.
+3. Fechamentos de 02/12 até as 20:45: status, `reason` e duração.
 
 ## Como medir de novo
 
