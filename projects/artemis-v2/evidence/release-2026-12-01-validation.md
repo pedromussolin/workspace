@@ -8,8 +8,9 @@ esteira da liquidação.
 - **Fontes:** Datadog (logs, `env:production`); réplica de produção (só leitura); código da
   cessão no commit `89afecbd3`, o que está em produção.
 - **Consulta feita em:** 02/12/2026, ~11:45 de Brasília; atualizada às ~17:40 (zeradas e
-  fechamentos da tarde). Horários em Brasília (UTC−3).
-- **Atualizar:** depois do fechamento das 20:45 de 02/12.
+  fechamentos da tarde) e às ~21:20 (descarte dos vazios do 1043 e fechamentos por horário).
+  Horários em Brasília (UTC−3).
+- **Atualizar:** depois do pedido de fechamento da linha `origem:*:1043:457:209` na tela.
 
 ## Versão em produção [C]
 
@@ -68,10 +69,51 @@ Eventos `"Fechamento de lote fake concluído"` e `"Falha no fechamento de lote f
   12:57. Até 17:35, nenhum pedido novo da linha 457:209.
 - Spans indexados das 12:55 às 13:16 (amostra que favorece os lentos): 2 consultas de 480 s no
   `postgres`, a contagem de pagamentos por lote (`SELECT liquidacao_pagamento.liquidacao_lote_id,
-  count(...)`) com `NOT EXISTS` sobre parcela, contrato e processo; o trecho do código ainda não foi
-  localizado. Na mesma janela, a tela: `GET /liquidacao/fake-batches` com 18 spans acima de 60 s
-  (máximo de 360 s) e `GET /liquidacao/fake-batches/payments` com um de 782 s. **[H]** carga no
-  banco ou plano ruim nessas consultas; falta o plano (`EXPLAIN`) na réplica.
+  count(...)`) com `NOT EXISTS` sobre parcela, contrato e processo. Na mesma janela, a tela:
+  `GET /liquidacao/fake-batches` com 18 spans acima de 60 s (máximo de 360 s) e
+  `GET /liquidacao/fake-batches/payments` com um de 782 s.
+- **Causa da falha do 1043 [C]** (planos na réplica): a consulta é `contar_pagamentos_dos_lotes`
+  (`refact.py:2528`), com o filtro de processo excluído que o listener acrescenta
+  (`cessao/database/listeners.py:710`). A linha sem origem levava os 177 vigentes abertos da chave,
+  176 deles vazios. Com 100 lotes ou mais na lista, o planejador troca o anti join por uma leitura
+  inteira de `contrato_parcela` (834,6 milhões de linhas), porque a estatística de valores
+  distintos de `liquidacao_pagamento.liquidacao_lote_id` (7.637) faz estimar ~53 mil pagamentos por
+  lote (real: 0 a 15). Não é carga: CPU do primário com média de 14% das 12:55 às 13:16. O mesmo
+  filtro escrito com `OFFSET 0` (barreira que impede a troca de plano) contou os 177 lotes em 82 ms.
+
+### 02/12, de 17:35 a 21:15 [C]
+
+- Nenhum evento "Fechamento de lote fake concluído" nem "Falha no fechamento de lote fake": de 11:44
+  a 19:30 a contagem é a mesma de até 17:35 (73 `closed`, 2 `failed`), e depois das 19:30, zero.
+- Fechamento por horário (`liquidacao.fechar_lotes_do_produto_por_horario`, réplica): produtos 4,
+  15, 81, 581 e 1406 às 16:00, 17:00, 18:00 e 20:45; 1604 só às 16:00. Às 20:45, todos `sucesso`
+  com 0 chaves e 0 lotes, mas com `duracao_ms` de ~245 s nos produtos 4, 15, 81 e 1406 e de 123 s no
+  581. **[H]** a busca das chaves é lenta, ou há uma espera comum aos quatro (a duração quase igual
+  sugere a espera); validar pelos spans da tarefa das 20:45.
+- O agendamento do 1043 (13:30) está desligado: as linhas dele só fecham por pedido na tela.
+
+## Descarte dos vazios da linha 1043:457:209 (02/12, 21:12) [C]
+
+- **O quê:** os 176 lotes `pendente` sem pagamento e com vigente aberto da linha, cada um com uma
+  origem própria (UUID), criados de 26/11 03:11 a 27/11 07:48 (UTC, como gravado), nenhum com rastro
+  de envio (`liquidacao_lote_adm`, `liquidacao_lote_arquivo`, `liquidacao_saldo_comprometido`). A
+  limpeza da TS-5596 deixa esse caso de fora (`cessao/api/liquidacao/lote_vazio.py:83-115`).
+- **Como:** SQL avulso (guardado fora do repo), numa transação, com trava sem espera no lote e no
+  vigente. Grava o mesmo que a limpeza e a função de descarte (`lote_vazio.py`,
+  `cessao/scripts/limpar_lotes_sem_pagamento.py`, commit `89afecbd3`): vigente `fechado`, logs "Lote
+  de liquidação fechado." e "Lote sem pagamento descartado." (`origem script_limpeza`) e lote
+  `descartado`. Nada foi apagado. Antes, testado num Postgres descartável com o esquema desse commit,
+  comparando o que o SQL grava com o que o código grava.
+- **Conferência na réplica (21:15):** 176 `descartado`, todos com o vigente fechado, um log de cada
+  tipo e nenhum pagamento; gravados às 00:12:37 UTC. A linha ficou com 1 lote `pendente` aberto (de
+  02/12, com pagamentos) e 4 `concluido` de 25/11. Até 21:15, nenhum pedido de fechamento da linha.
+- **Outros lotes `pendente` vazios com vigente aberto (réplica, 02/12), não tocados:** 1109 com
+  27.399 (de 29/06/2026, linha 853:473) e grupos menores em 911, 944, 977, 1212, 1213, 1373, 1802 e
+  1901. **[H]** um fechamento sem origem da linha do 1109 leva todos e cai na mesma troca de plano.
+- **Consultas:** contagem por produto, chave e dia em `liquidacao_lote_processo` junto de
+  `liquidacao_lote_vigente` (`fechado = false`), `estado_atual = 'pendente'`, sem pagamento; depois
+  do descarte, a mesma junção da linha agrupada por estado e vigente, com a contagem dos logs de
+  origem `script_limpeza`.
 
 ## Jobs de baixa de R$ 0 (TS-5748 e TS-5749)
 
@@ -85,9 +127,13 @@ Eventos `"Fechamento de lote fake concluído"` e `"Falha no fechamento de lote f
   (`TIMEOUT_CONSULTA_PARCELAS_ZERADAS_MS`, `cessao/api/liquidacao/parcelas_zeradas.py:37`) e foi
   cancelada (`QueryCanceled`), das 15:30:01 às 15:32:01. Nada foi publicado: não há o evento "Baixa
   de parcelas zeradas publicada" (`parcelas_zeradas.py:131`). O limite é constante no código, sem
-  variável de ambiente. **[H]** a consulta percorre as parcelas não fechadas de todas as cessões
-  cadastradas do produto, com a subconsulta do pago em lote enviado por parcela
-  (`parcelas_zeradas.py:44`); falta o plano na réplica.
+  variável de ambiente.
+- **Causa das zeradas [C]** (planos na réplica): a consulta (`parcelas_zeradas.py:44`) lê todas as
+  parcelas das cessões cadastradas do produto, 850.673 cessões no 15 e 78.298 no 581, a ~1,9 ms por
+  cessão com o disco frio. Nenhum índice evita isso, porque o que decide se a parcela está zerada
+  (`fechada`, `valor_aberto`, `valor_nominal`) está na própria parcela. Uma busca só do que mudou
+  desde a rodada anterior (parcelas pagas em lotes enviados e cessões criadas no período) levou
+  37,7 s no 15 e 11,4 s no 581; muda a regra e depende de decisão.
 - **Consulta das rodadas:** na réplica, `agendamento` junto de `agendamento_execucao` (pelo
   `agendamento_id`), filtro pela `tarefa` e pelo dia de `previsto_para`; colunas `status`,
   `iniciado_em`, `finalizado_em`, `resultado` e `erro`.
@@ -97,9 +143,11 @@ Eventos `"Fechamento de lote fake concluído"` e `"Falha no fechamento de lote f
 ## Pendentes
 
 1. Zeradas do 15 e do 581: sem mudança, a rodada de 03/12 às 15:30 falha do mesmo jeito.
-2. Linha `origem:*:1043:457:209`: sem fechar desde as 13:06 de 02/12; descobrir qual consulta passou
-   de 480 s.
-3. Fechamentos de 02/12 até as 20:45: status, `reason` e duração.
+2. Linha `origem:*:1043:457:209`: vazios descartados às 21:12 de 02/12; falta o pedido de
+   fechamento na tela e conferir que fecha com 1 lote.
+3. Fechamento por horário das 20:45: ~245 s para achar 0 chaves; olhar os spans.
+4. Lotes `pendente` vazios com vigente aberto nos outros produtos (1109: 27.399): decidir se
+   entram num descarte.
 
 ## Como medir de novo
 
