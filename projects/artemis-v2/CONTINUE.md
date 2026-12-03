@@ -12,6 +12,18 @@ Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do hi
 
 ### 02/12/2026
 
+**Passagem de chat (02/12, 21h20, validação da release e vazios do 1043):** retomar pela passagem
+privada `~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261202-validacao-release-vazios-1043-zeradas.md`.
+- **[C] Release:** TS-6011 validada e TS-5748 com `sucesso`. As zeradas do 15 e do 581 falharam às
+  15:30 por tempo limite (`agendamento_execucao` na réplica) e vão falhar às 03:00 pelo mesmo
+  motivo. Evidências em `evidence/release-2026-12-01-validation.md`.
+- **[C] Linha `origem:*:1043:457:209`:** os 176 lotes `pendente` vazios com vigente aberto foram
+  descartados às 21:12 por SQL avulso. Falta pedir o fechamento na tela.
+- **3 perguntas sem resposta:**
+  - desligar as zeradas do 15 e do 581;
+  - criar os cards: zeradas pela janela, contagem com `OFFSET 0` e origem dos vazios;
+  - encerrar a passagem de 01/12.
+
 **Produtos 4, 81 e 1406 no fluxo novo:**
 - **[C]** Cessão gravada às 18:58 pela API, com o script privado
   `scripts/migrar_produtos_fluxo_novo.sh`: gatilho agendado; 16:00, 17:00, 18:00 e 20:45; sem
@@ -724,12 +736,13 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 
 1. **03/12, 4, 81 e 1406:** parser publicando às 05:26; nada da EC2 para eles; rodadas por
    horário e cancelamentos às 15:30 no Datadog; zeradas do 15 e do 581 às 03:00.
-2. **02/12 de manhã** (passagem `HANDOFF-20261201-ts6011-em-producao-e-solucao-definitiva.md`):
-   TS-6011 em produção (mediana da entrada do 80 < 150 ms, hora dos 95%, fechamento esperando
-   trava) e Alembic em `3c6d1e8f5a27`; depois das 15:30, a primeira rodada das zeradas.
+2. **03/12, validação e vazios do 1043** (passagem
+   `HANDOFF-20261202-validacao-release-vazios-1043-zeradas.md`): conferir as zeradas das 03:00 e o
+   fechamento da linha do 1043; fazer as 3 perguntas.
 3. **Solução definitiva da esteira** (sobe em 03/12): levantamento com números e desenho para
    aprovação na quarta.
-4. **Achados** da passagem (seção 4) pela `task-shaping`, com a tela dos agendamentos por produto.
+4. **Achados** pela `task-shaping`: os da passagem de 02/12 (frente 4); a tela dos agendamentos
+   por produto já é o item 27.
 5. **TS-5733 e D43:** a revisão está pronta, com 13 perguntas sem resposta (passagem
    `HANDOFF-20261201-revisao-ts5733-d43-e-logs.md`). Antes, ver se a lista da linha do lote aberto
    ainda dá 500. O card do beat continua parado.
