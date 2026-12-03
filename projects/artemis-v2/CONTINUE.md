@@ -12,6 +12,19 @@ Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do hi
 
 ### 03/12/2026
 
+**Passagem de chat (03/12, 19h20, validação de 04/12):** retomar pela passagem privada
+`~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261203-validacao-deploy-0412.md`.
+- **Release de 03/12 em produção desde 17:55:** TS-6051 (loop da fila de retorno da
+  administradora) e TS-6054 (zeradas pela janela), com a imagem `prod-e83e088` em asgard e vivo.
+  Rollback: `prod-89afecb`. A GMUD é a GDM-385.
+- **Conferido no Datadog:**
+  - todos os pods na versão nova, com consumers da fila e da `.dlq`;
+  - fechamento das 18:00 na versão nova;
+  - retorno real às 18:45: dois lotes, cada um processado uma vez, em até 0,8 s (antes, ~290 s);
+  - nenhum erro novo.
+- **Cards:** os dois em Concluído, com as horas lançadas.
+- **Falta:** a rodada do acumulado das zeradas (passo 4 da GMUD) e a rodada agendada com `sucesso`.
+
 **Passagem de chat (03/12, 14h26, TS-6054, GMUD e deploy das 18:00):** retomar pela passagem privada
 `~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261203-ts6054-revisao-gmud-deploy.md`.
 Ela substitui a de 02/12 de validação e vazios do 1043.
@@ -777,11 +790,9 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 
 ## Próximo passo
 
-1. **03/12, TS-6054 e deploy das 18:00** (passagem
-   `HANDOFF-20261203-ts6054-revisao-gmud-deploy.md`):
-   - revisar o código e fazer os commits, a `-sdbx` e a release com a TS-6051;
-   - criar a GMUD no portal;
-   - fazer o deploy e as rodadas do acumulado das zeradas do 15 e do 581.
+1. **04/12, validação do deploy de 03/12** (passagem
+   `HANDOFF-20261203-validacao-deploy-0412.md`): rodada das 03:00 (sem o acumulado, recusa),
+   acumulado do 15 e do 581 com o usuário, retornos da tarde e a `.dlq`.
 2. **Linha do 1043:** conferir o fechamento pela operação e atualizar as evidências.
 3. **4, 81 e 1406:** validados em 03/12. Falta medir na réplica a diferença publicado × entrou
    no lote (hipótese D9). O 80 segue na EC2.
