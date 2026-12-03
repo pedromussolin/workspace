@@ -31,7 +31,7 @@ as validações estão na mesma passagem, frente 3):
   - gatilho `agendado`;
   - fechamento do 80 ativo às 16:00, 17:00, 18:00 e 20:45 dos dias úteis;
   - cancelamentos incompletos ativos às 15:30;
-  - zeradas inativas, de propósito, como as do 4 e do 81.
+  - zeradas inativas na virada; foram ligadas depois, às 19:33 (abaixo).
 - **VM [C]:** commit `7c8751d` do repo de automações, com o 80 em `PRODUTOS_MIGRADOS`.
   - A VM recusa o upload de produto migrado.
   - As linhas de fechamento, zeradas e afins foram desligadas no front de operações; falta conferir as linhas abaixo da 16ª.
@@ -41,8 +41,21 @@ as validações estão na mesma passagem, frente 3):
   - a entrada pelo parser (~05:00), sem o log de produto inativo;
   - o lote aberto, os cancelamentos das 15:30 e o fechamento das 16:00 (o 80 é o de maior volume);
   - a diferença publicado × entrou no lote (D9).
-- **Ponta solta:** as zeradas do 4, do 80 e do 81 estão sem dono. Ligar na cessão dependia da
-  TS-6054, que está em produção desde 03/12, e ainda depende de medir a consulta do 4 na réplica.
+
+**Zeradas do 4, do 81 e do 80 ligadas em 03/12 [C]** (outro chat; substitui a ponta solta das zeradas sem dono):
+- **Ligação:** com a TS-6054 em produção, as três foram ligadas às 03:00 dos dias úteis.
+  - Conferido na réplica: as dos cinco produtos (4, 15, 80, 81 e 581) estão ativas.
+  - A próxima rodada é em 04/12 às 03:00.
+- **Acumulado antes de ligar**, com o script privado novo de rodada manual (a rodada manual funciona com o agendamento inativo):
+  - 4, desde 01/12: `sucesso` em 117,6 s, 1.972 publicadas, todas no lote aberto;
+  - 81, desde 01/12: `sucesso` em 82,9 s, 333 publicadas, todas no lote aberto;
+  - 80: rodadas de 02/12 e de 03/12 disparadas às 19:33, ainda em "executando" às 19:35.
+- **Tempo medido** (simultâneas, cache frio): 1,3 ms por parcela no 4 e 0,6 ms no 81.
+- **Risco do 80 [H]:**
+  - O volume é de 308 mil a 833 mil parcelas por dia.
+  - A janela de 04/12 03:00 cobre 02/12 e 03/12 (~725 mil parcelas) e pode passar dos 540 s.
+  - Se falhar, não baixa nada e a janela cresce até o teto de 7 dias. Nesse caso, card para a próxima sprint: subir o limite ou dividir a rodada.
+- **15 e 581:** ainda sem nenhuma rodada com sucesso. Sem o acumulado deles (passo 4 da GMUD, pelo mesmo script), a rodada das 03:00 desses dois recusa e não baixa nada.
 
 **Passagem de chat (03/12, 14h26, TS-6054, GMUD e deploy das 18:00):** retomar pela passagem privada
 `~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261203-ts6054-revisao-gmud-deploy.md`.
@@ -810,8 +823,8 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 ## Próximo passo
 
 1. **04/12, validação do deploy de 03/12** (passagem
-   `HANDOFF-20261203-validacao-deploy-0412.md`): rodada das 03:00 (sem o acumulado, recusa),
-   acumulado do 15 e do 581 com o usuário, retornos da tarde e a `.dlq`.
+   `HANDOFF-20261203-validacao-deploy-0412.md`): zeradas das 03:00 dos cinco produtos (80 contra
+   os 540 s; 15 e 581 recusam sem o acumulado), acumulado do 15 e do 581, retornos e `.dlq`.
 2. **Linha do 1043:** conferir o fechamento pela operação e atualizar as evidências.
 3. **80:** virou em 03/12; validar em 04/12 (frente 3 da mesma passagem). **4, 81 e 1406:**
    validados em 03/12. Falta medir a diferença publicado × entrou no lote (D9) nos quatro.
