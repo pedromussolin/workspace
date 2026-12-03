@@ -25,6 +25,25 @@ Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do hi
 - **Cards:** os dois em Concluído, com as horas lançadas.
 - **Falta:** a rodada do acumulado das zeradas (passo 4 da GMUD) e a rodada agendada com `sucesso`.
 
+**Produto 80, o último do Mercato Libero, virou para o fluxo novo em 03/12** (feito em outro chat;
+as validações estão na mesma passagem, frente 3):
+- **Cessão [C]:** gravada às 18:38 pelo script privado de migração (agora com o produto obrigatório) e conferida na réplica:
+  - gatilho `agendado`;
+  - fechamento do 80 ativo às 16:00, 17:00, 18:00 e 20:45 dos dias úteis;
+  - cancelamentos incompletos ativos às 15:30;
+  - zeradas inativas, de propósito, como as do 4 e do 81.
+- **VM [C]:** commit `7c8751d` do repo de automações, com o 80 em `PRODUTOS_MIGRADOS`.
+  - A VM recusa o upload de produto migrado.
+  - As linhas de fechamento, zeradas e afins foram desligadas no front de operações; falta conferir as linhas abaixo da 16ª.
+- **Parser [H]:** a chave do 80 foi ligada, segundo o outro dev. Só se prova quando chegar arquivo.
+- **Validar em 04/12:**
+  - o fechamento das 20:45 de 03/12;
+  - a entrada pelo parser (~05:00), sem o log de produto inativo;
+  - o lote aberto, os cancelamentos das 15:30 e o fechamento das 16:00 (o 80 é o de maior volume);
+  - a diferença publicado × entrou no lote (D9).
+- **Ponta solta:** as zeradas do 4, do 80 e do 81 estão sem dono. Ligar na cessão dependia da
+  TS-6054, que está em produção desde 03/12, e ainda depende de medir a consulta do 4 na réplica.
+
 **Passagem de chat (03/12, 14h26, TS-6054, GMUD e deploy das 18:00):** retomar pela passagem privada
 `~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261203-ts6054-revisao-gmud-deploy.md`.
 Ela substitui a de 02/12 de validação e vazios do 1043.
@@ -794,8 +813,8 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
    `HANDOFF-20261203-validacao-deploy-0412.md`): rodada das 03:00 (sem o acumulado, recusa),
    acumulado do 15 e do 581 com o usuário, retornos da tarde e a `.dlq`.
 2. **Linha do 1043:** conferir o fechamento pela operação e atualizar as evidências.
-3. **4, 81 e 1406:** validados em 03/12. Falta medir na réplica a diferença publicado × entrou
-   no lote (hipótese D9). O 80 segue na EC2.
+3. **80:** virou em 03/12; validar em 04/12 (frente 3 da mesma passagem). **4, 81 e 1406:**
+   validados em 03/12. Falta medir a diferença publicado × entrou no lote (D9) nos quatro.
 4. **Performance** (passagem `HANDOFF-20261202-perguntas-revisao-e-capacidade-esteira.md`):
    conferir os 41 avulsos de 02/12; 13 perguntas da TS-5733 e da D43; B-R1. A esteira em blocos
    fica sem data e volta num dia forte medido.
