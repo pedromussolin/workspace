@@ -144,8 +144,8 @@ Eventos `"Fechamento de lote fake concluído"` e `"Falha no fechamento de lote f
   desde a rodada anterior (parcelas pagas em lotes enviados e cessões criadas no período) levou
   37,7 s no 15 e 11,4 s no 581; muda a regra e depende de decisão (item 28).
 - **Rodada das 03:00 de 03/12 [C]:** com o novo horário, falhou nos dois do mesmo jeito, das
-  03:00:01 às 03:02:01 (`QueryCanceled`). Decisão de 03/12: desligar as zeradas do 15 e do 581 até o
-  item 28.
+  03:00:01 às 03:02:01 (`QueryCanceled`). Decisão de 03/12: as zeradas ficam ligadas e a correção
+  pela janela sobe num hotfix no mesmo dia (item 28).
 - **Consulta das rodadas:** na réplica, `agendamento` junto de `agendamento_execucao` (pelo
   `agendamento_id`), filtro pela `tarefa` e pelo dia de `previsto_para`; colunas `status`,
   `iniciado_em`, `finalizado_em`, `resultado` e `erro`.
@@ -154,8 +154,8 @@ Eventos `"Fechamento de lote fake concluído"` e `"Falha no fechamento de lote f
 
 ## Pendentes
 
-1. Zeradas do 15 e do 581: desligar os dois agendamentos pela API (decidido em 03/12); a correção é
-   o item 28.
+1. Zeradas do 15 e do 581: hotfix da janela em 03/12 (item 28), depois a rodada manual do acumulado
+   e a conferência da rodada agendada seguinte.
 2. Linha `origem:*:1043:457:209`: vazios descartados às 21:12 de 02/12; falta o pedido de
    fechamento na tela e conferir que fecha com 1 lote. A contagem do fechamento é o item 29.
 3. Fechamento por horário das 20:45: ~245 s para achar 0 chaves; vai para a frente de performance,

@@ -1,5 +1,5 @@
 +++
-type = "bug"
+type = "hotfix"
 epic = "TS-5278"
 assignee = "dev-ae95329f82"
 reporter = "dev-ae95329f82"
@@ -10,44 +10,51 @@ relates = ["TS-5749"]
 
 ## Contexto
 
-Para a próxima sprint. O job das parcelas zeradas (`liquidacao.baixar_parcelas_zeradas`, TS-5749)
-falha todo dia útil nos produtos 15 e 581. A consulta (`cessao/api/liquidacao/parcelas_zeradas.py:44`)
-lê todas as parcelas das cessões do produto (850.673 cessões no 15 e 78.298 no 581) e passa do limite
-de 2 min (`parcelas_zeradas.py:37`). Nenhum índice resolve. A falha não grava nada
-(`parcelas_zeradas.py:119-129`). Até esta correção, os agendamentos do 15 e do 581 ficam desligados.
+O job das parcelas zeradas (`liquidacao.baixar_parcelas_zeradas`, TS-5749) falha todo dia útil nos
+produtos 15 e 581. A consulta (`cessao/api/liquidacao/parcelas_zeradas.py:44`) lê todas as parcelas
+das cessões do produto (850.673 cessões no 15 e 78.298 no 581) e passa do limite de 2 min
+(`parcelas_zeradas.py:37`). Nenhum índice resolve. A falha não grava nada
+(`parcelas_zeradas.py:119-129`).
 
 A correção é olhar só o que mudou desde a rodada anterior:
 - ramo pago: as parcelas com pagamento nos lotes do produto enviados na janela
   (`data_envio_liquidacao`);
 - ramo nominal zero: os processos do produto criados na janela.
 
-Os dois ramos usam índices que já existem, e o segundo passo roda em blocos de ~5.000 parcelas, cada
-instrução bem abaixo dos 120 s. Medido na réplica, a frio: 37,7 s no 15 (lote de 02/12) e 11,4 s no
-581 (lotes de 01 e 02/12).
+Os dois ramos usam índices que já existem. Medido na réplica, a frio: 37,7 s no 15 (lote de 02/12) e
+11,4 s no 581 (lotes de 01 e 02/12).
 
-## A fazer antes de implementar
+## Por que não espera a release
 
-Decisões de regra do Pietro:
-- **Janela:** começar do dia anterior ao da última execução com sucesso do agendamento, com teto de
-  7 dias. Acima do teto, o job recusa e pede a rodada do acumulado. O dia de sobreposição cobre o
-  contrato cedido no mesmo dia do envio do lote.
-- **Acumulado:** rodar o critério atual uma vez, fatiado por faixas de processos do produto (cada
-  fatia abaixo de 120 s, fora do horário), desde a saída de cada produto da VM (24/11 no 15, 30/11
-  no 581).
+As parcelas zeradas do 15 e do 581 estão sem baixa desde a saída de cada produto da VM (24/11 no 15,
+30/11 no 581), e o job falha em todo dia útil até a correção.
+
+## Desenho combinado
+
+- **Rodada agendada:** a janela começa no dia anterior ao início da última execução com sucesso do
+  agendamento do produto (`liquidacao.baixa_parcelas_zeradas_produto_<id>`), com teto de 7 dias.
+  Sem execução com sucesso, ou acima do teto, o job recusa e pede a rodada manual.
+- **Rodada manual:** parâmetros opcionais `enviados_desde` e `enviados_ate` (AAAA-MM-DD, Brasília),
+  pela execução manual da API, sem teto e sem ler o histórico.
+- **Leitura:** o primeiro passo busca as parcelas pagas lote a lote; o segundo confere o critério de
+  30/11 em blocos de ~5.000 parcelas; cada instrução com o limite de 2 min.
+- **Acumulado:** execuções manuais desde 24/11 no 15 e desde 30/11 no 581, fatiadas para caber no
+  limite da task (540 s), em ordem de data, a última até hoje.
 - **Rede de segurança:** a janela não vê a parcela cujo saldo zera depois do envio do lote nem a que
-  tem o nominal alterado depois do cadastro. Comparar o resultado do acumulado com o de uma janela
-  mostra se esses casos existem; se existirem, uma rodada completa fatiada por semana os cobre.
+  tem o nominal alterado depois do cadastro. Depois do deploy, comparar uma vez a varredura completa
+  com a janela na réplica; rodada completa semanal só se aparecerem casos.
 
 ## Pronto quando
 
-- O job das zeradas busca pela janela, com teste da janela, do teto e da recusa acima do teto.
-- Em produção, as zeradas do 15 e do 581 terminam com `sucesso` no horário (03:00 dos dias úteis), e
-  a rodada única do acumulado foi feita.
+- O job das zeradas busca pela janela, com teste da janela, do teto, da recusa e dos parâmetros da
+  rodada manual.
+- Em produção, a rodada do acumulado foi feita no 15 e no 581, e a rodada agendada seguinte termina
+  com `sucesso`.
 
 ## Como reproduzir
 
-Ligar o agendamento das zeradas do produto 15 ou do 581 em produção e esperar a rodada: a execução
-termina em `falha`, com o erro de `statement_timeout`, dois minutos depois do início.
+Com o agendamento das zeradas do produto 15 ou do 581 ligado em produção, esperar a rodada: a
+execução termina em `falha`, com o erro de `statement_timeout`, dois minutos depois do início.
 
 ## Evidência
 
