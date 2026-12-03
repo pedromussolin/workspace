@@ -110,6 +110,15 @@ Eventos `"Fechamento de lote fake concluído"` e `"Falha no fechamento de lote f
 - **Outros lotes `pendente` vazios com vigente aberto (réplica, 02/12), não tocados:** 1109 com
   27.399 (de 29/06/2026, linha 853:473) e grupos menores em 911, 944, 977, 1212, 1213, 1373, 1802 e
   1901. **[H]** um fechamento sem origem da linha do 1109 leva todos e cai na mesma troca de plano.
+  Ficam como estão por ora (decisão de 03/12).
+- **Origem dos 176 (réplica, 03/12) [C]:** todos nasceram pelo código, com o log de criação que o
+  ORM grava (`autor` SISTEMA, estado `pendente`, `cessao/database/models.py:446`), e só esse log até
+  o descarte; nenhum por INSERT direto. 160 deles foram criados na mesma hora, 26/11 das 10h às 11h
+  (horário de Brasília), e os outros 16 espalhados de 26/11 00h a 27/11 04h. Cada vigente tem uma
+  origem UUID. **[H]** foram gerados por ações manuais (um disparo pontual, não um defeito
+  contínuo); por isso não virou item.
+- **Linha em 03/12, 11:06 [C]:** o mesmo lote `pendente` aberto, criado em 02/12 às 00:20 (horário
+  de Brasília), com 27 pagamentos; nenhum pedido de fechamento.
 - **Consultas:** contagem por produto, chave e dia em `liquidacao_lote_processo` junto de
   `liquidacao_lote_vigente` (`fechado = false`), `estado_atual = 'pendente'`, sem pagamento; depois
   do descarte, a mesma junção da linha agrupada por estado e vigente, com a contagem dos logs de
@@ -133,7 +142,10 @@ Eventos `"Fechamento de lote fake concluído"` e `"Falha no fechamento de lote f
   cessão com o disco frio. Nenhum índice evita isso, porque o que decide se a parcela está zerada
   (`fechada`, `valor_aberto`, `valor_nominal`) está na própria parcela. Uma busca só do que mudou
   desde a rodada anterior (parcelas pagas em lotes enviados e cessões criadas no período) levou
-  37,7 s no 15 e 11,4 s no 581; muda a regra e depende de decisão.
+  37,7 s no 15 e 11,4 s no 581; muda a regra e depende de decisão (item 28).
+- **Rodada das 03:00 de 03/12 [C]:** com o novo horário, falhou nos dois do mesmo jeito, das
+  03:00:01 às 03:02:01 (`QueryCanceled`). Decisão de 03/12: desligar as zeradas do 15 e do 581 até o
+  item 28.
 - **Consulta das rodadas:** na réplica, `agendamento` junto de `agendamento_execucao` (pelo
   `agendamento_id`), filtro pela `tarefa` e pelo dia de `previsto_para`; colunas `status`,
   `iniciado_em`, `finalizado_em`, `resultado` e `erro`.
@@ -142,12 +154,12 @@ Eventos `"Fechamento de lote fake concluído"` e `"Falha no fechamento de lote f
 
 ## Pendentes
 
-1. Zeradas do 15 e do 581: sem mudança, a rodada de 03/12 às 15:30 falha do mesmo jeito.
+1. Zeradas do 15 e do 581: desligar os dois agendamentos pela API (decidido em 03/12); a correção é
+   o item 28.
 2. Linha `origem:*:1043:457:209`: vazios descartados às 21:12 de 02/12; falta o pedido de
-   fechamento na tela e conferir que fecha com 1 lote.
-3. Fechamento por horário das 20:45: ~245 s para achar 0 chaves; olhar os spans.
-4. Lotes `pendente` vazios com vigente aberto nos outros produtos (1109: 27.399): decidir se
-   entram num descarte.
+   fechamento na tela e conferir que fecha com 1 lote. A contagem do fechamento é o item 29.
+3. Fechamento por horário das 20:45: ~245 s para achar 0 chaves; vai para a frente de performance,
+   com a lentidão da tela de lotes fake (mensagem escrita em 03/12).
 
 ## Como medir de novo
 

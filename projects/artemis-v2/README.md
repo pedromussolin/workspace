@@ -100,6 +100,8 @@ Todas as referências de código (`arquivo:linha`) apontam para estes commits:
 | 25 | [Baixa automática de parcelas de valor zero](tasks/25-ts-5749.md) | TS-5749 | Nova função | dev-ae95329f82 | em validação |
 | 26 | [Fechar linha de agrupamento antigo não mistura origens](tasks/26-close-stale-grouping-line-mixes-origins.md) | TS-5873 | Melhoria | dev-ae95329f82 | a fazer |
 | 27 | [Agendamentos por produto na aba Liquidação](tasks/27-product-schedules-settlement-tab.md) | — | Melhoria | dev-ae95329f82 | — |
+| 28 | [Zeradas: buscar só o que mudou desde a rodada anterior](tasks/28-zero-installments-window.md) | — | Bug | dev-ae95329f82 | — |
+| 29 | [Contagem do fechamento de lote fake com OFFSET 0](tasks/29-fake-batch-closing-count-offset0.md) | — | Bug | dev-ae95329f82 | — |
 <!-- /ws:items -->
 
 ## Fases propostas
