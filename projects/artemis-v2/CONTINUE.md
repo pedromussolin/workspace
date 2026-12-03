@@ -21,6 +21,25 @@ Ela substitui a de 02/12 de validação e vazios do 1043.
 - **Item 29** (contagem com `OFFSET 0`) foi criado para a próxima sprint. As decisões estão no
   `decisions.md`.
 
+**Produtos 4, 81 e 1406 validados no fluxo novo:** **[C]** no Datadog (logs da cessão, horário
+de Brasília) e pela tesouraria, segundo o Pietro.
+- **Parser:** 4 às 05:03–05:48 e 81 às 05:23–07:04. O 1406 ficou de fora de manhã: a chave do
+  produto no parser estava desligada e os 6 arquivos NPL de 02/12 foram ignorados. O outro dev
+  ligou e reprocessou às 11:05–11:10 (4.513 linhas: 387 parciais e 4.126 totais; os totais
+  esperam 35 min na fila de atraso do parser, por desenho).
+- **Lote aberto** ("Entrada no lote aberto da liquidação concluída"): 1406 com 4.451 às
+  11:05–11:46, nenhum sem lote. O 4 teve 63 sem lote às 05:43 por trava (`lock_timeout`).
+- **EC2 de automações:** não mandou 4, 81 nem 1406 às 08:00–10:00 nem às 16:00; o 80, de
+  controle, chegou normal (2.908 entradas às 16h).
+- **Cancelamentos das 15:30** ("Baixa de cancelamentos incompletos publicada"): 81 com 22
+  parcelas de 2 contratos; 4 e 1406 com 0.
+- **Fechamento das 16:00** ("Fechamento de lotes por horário concluído"): o 4 fechou 21 lotes e
+  levou os 63 sem lote; 81 e 1406, 6 cada; 0 falhas; 5 a 6 min (já houve 8 min em 01/12).
+- **[H] Diferença publicado × entrou no lote:** 4 ~1.800 (8,5%), 81 ~1.200 (3,2%), 1406 62
+  (1,4%). Hipótese: regra D9 (cessão do contrato não `cadastrado`). Validar com uma consulta na
+  réplica, se a conferência da tesouraria não cobriu os valores.
+- As rodadas das 17:00, 18:00 e 20:45 de 03/12 não foram conferidas.
+
 ### 02/12/2026
 
 **Passagem de chat (02/12, 21h20, validação da release e vazios do 1043):** retomar pela passagem
@@ -764,8 +783,8 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
    - criar a GMUD no portal;
    - fazer o deploy e as rodadas do acumulado das zeradas do 15 e do 581.
 2. **Linha do 1043:** conferir o fechamento pela operação e atualizar as evidências.
-3. **4, 81 e 1406:** parser publicando às 05:26; nada da EC2 para eles; rodadas por horário e
-   cancelamentos às 15:30 no Datadog.
+3. **4, 81 e 1406:** validados em 03/12. Falta medir na réplica a diferença publicado × entrou
+   no lote (hipótese D9). O 80 segue na EC2.
 4. **Performance** (passagem `HANDOFF-20261202-perguntas-revisao-e-capacidade-esteira.md`):
    conferir os 41 avulsos de 02/12; 13 perguntas da TS-5733 e da D43; B-R1. A esteira em blocos
    fica sem data e volta num dia forte medido.
