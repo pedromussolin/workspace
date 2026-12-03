@@ -24,6 +24,19 @@ privada `~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261202-validacao
   - criar os cards: zeradas pela janela, contagem com `OFFSET 0` e origem dos vazios;
   - encerrar a passagem de 01/12.
 
+**Passagem de chat (02/12, 21h20, performance: perguntas da revisão e capacidade da esteira):**
+retomar pela passagem privada
+`~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261202-perguntas-revisao-e-capacidade-esteira.md`.
+Ela substitui a de 01/12 da revisão como ponto de partida.
+- **Decisão do Pietro:** nada sobe em 03/12 (`decisions.md`).
+- **[C] Perdas:** nenhum pagamento perdido dentro da cessão.
+  - Desde 01/12, só 41 ficaram sem lote: os do 4 e do 1406, às 08:14 de 02/12.
+  - Nenhum de 01/12 ficou sem lote.
+- **[C] Capacidade:**
+  - o banco principal da cessão chegou a 83% de CPU (média de 30 min) no pico de 02/12;
+  - o próximo limite é o banco, não os workers.
+- Números em `evidence/release-2026-12-01-validation.md`.
+
 **Produtos 4, 81 e 1406 no fluxo novo:**
 - **[C]** Cessão gravada às 18:58 pela API, com o script privado
   `scripts/migrar_produtos_fluxo_novo.sh`: gatilho agendado; 16:00, 17:00, 18:00 e 20:45; sem
@@ -739,13 +752,12 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 2. **03/12, validação e vazios do 1043** (passagem
    `HANDOFF-20261202-validacao-release-vazios-1043-zeradas.md`): conferir as zeradas das 03:00 e o
    fechamento da linha do 1043; fazer as 3 perguntas.
-3. **Solução definitiva da esteira** (sobe em 03/12): levantamento com números e desenho para
-   aprovação na quarta.
+3. **Performance** (passagem `HANDOFF-20261202-perguntas-revisao-e-capacidade-esteira.md`):
+   conferir os 41 avulsos de 02/12; 13 perguntas da TS-5733 e da D43; B-R1. A esteira em blocos
+   fica sem data e volta num dia forte medido.
 4. **Achados** pela `task-shaping`: os da passagem de 02/12 (frente 4); a tela dos agendamentos
    por produto já é o item 27.
-5. **TS-5733 e D43:** a revisão está pronta, com 13 perguntas sem resposta (passagem
-   `HANDOFF-20261201-revisao-ts5733-d43-e-logs.md`). Antes, ver se a lista da linha do lote aberto
-   ainda dá 500. O card do beat continua parado.
+5. **Card do beat:** continua parado.
 6. **Depois:** cards da migration (`idle_in_transaction_session_timeout`, `lock_timeout`,
    `pg_blocking_pids`); janela de 24/11 (GDM-374, TS-5925, Parte A, C2); D42, D43, B31, DBA,
    TS-5620, S1 a S14.
