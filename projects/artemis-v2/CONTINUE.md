@@ -1,5 +1,5 @@
 Status: em andamento
-Data: 02/12/2026
+Data: 03/12/2026
 Tags: artemis, v2, liquidacao, continuar
 
 # Continuar em outro chat
@@ -9,6 +9,17 @@ Leia antes: o `CLAUDE.md` da raiz, o `CLAUDE.md` desta pasta, a tabela de Tarefa
 Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do histórico de commits da pasta. O que aqui não está escrito, o README e o histórico não dizem: confira antes de afirmar.
 
 ## Onde parei
+
+### 03/12/2026
+
+**Passagem de chat (03/12, 14h26, TS-6054, GMUD e deploy das 18:00):** retomar pela passagem privada
+`~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261203-ts6054-revisao-gmud-deploy.md`.
+Ela substitui a de 02/12 de validação e vazios do 1043.
+- **TS-6054 (item 28):** a correção das zeradas pela janela foi implementada e testada por um
+  agente. Está sem commit e ainda falta a revisão.
+- **Deploy:** um só, às 18:00 de 03/12, com a TS-6051. O rascunho da GMUD está na pasta privada.
+- **Item 29** (contagem com `OFFSET 0`) foi criado para a próxima sprint. As decisões estão no
+  `decisions.md`.
 
 ### 02/12/2026
 
@@ -747,16 +758,17 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 
 ## Próximo passo
 
-1. **03/12, 4, 81 e 1406:** parser publicando às 05:26; nada da EC2 para eles; rodadas por
-   horário e cancelamentos às 15:30 no Datadog; zeradas do 15 e do 581 às 03:00.
-2. **03/12, validação e vazios do 1043** (passagem
-   `HANDOFF-20261202-validacao-release-vazios-1043-zeradas.md`): conferir as zeradas das 03:00 e o
-   fechamento da linha do 1043; fazer as 3 perguntas.
-3. **Performance** (passagem `HANDOFF-20261202-perguntas-revisao-e-capacidade-esteira.md`):
+1. **03/12, TS-6054 e deploy das 18:00** (passagem
+   `HANDOFF-20261203-ts6054-revisao-gmud-deploy.md`):
+   - revisar o código e fazer os commits, a `-sdbx` e a release com a TS-6051;
+   - criar a GMUD no portal;
+   - fazer o deploy e as rodadas do acumulado das zeradas do 15 e do 581.
+2. **Linha do 1043:** conferir o fechamento pela operação e atualizar as evidências.
+3. **4, 81 e 1406:** parser publicando às 05:26; nada da EC2 para eles; rodadas por horário e
+   cancelamentos às 15:30 no Datadog.
+4. **Performance** (passagem `HANDOFF-20261202-perguntas-revisao-e-capacidade-esteira.md`):
    conferir os 41 avulsos de 02/12; 13 perguntas da TS-5733 e da D43; B-R1. A esteira em blocos
    fica sem data e volta num dia forte medido.
-4. **Achados** pela `task-shaping`: os da passagem de 02/12 (frente 4); a tela dos agendamentos
-   por produto já é o item 27.
 5. **Card do beat:** continua parado.
 6. **Depois:** cards da migration (`idle_in_transaction_session_timeout`, `lock_timeout`,
    `pg_blocking_pids`); janela de 24/11 (GDM-374, TS-5925, Parte A, C2); D42, D43, B31, DBA,
