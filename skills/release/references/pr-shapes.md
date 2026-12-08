@@ -37,8 +37,8 @@ assignees = ["<github login>"]
 
 Without an environment file the PR of that environment takes the code PR's title and body: the
 title gets the suffix, and the body gets a first paragraph saying that it takes the code to that
-environment to validate before production (and what the copy adds over the code branch, when it
-differs). Write `<repo>-<env>.md` only when that PR needs another text; its title must end with the
+environment to validate before production (and, when the copy differs from the code branch, in
+how many files; the list itself is the `differs` of `ws release new` and `ws release status`). Write `<repo>-<env>.md` only when that PR needs another text; its title must end with the
 suffix of the environment.
 
 ## Placeholders
