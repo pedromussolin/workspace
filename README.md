@@ -376,6 +376,7 @@ service = "my-api"                   # the service name in the observability too
 kind = "apm"                         # apm | rum | logs
 span_filter = "operation_name:web.request"   # optional: only the entry spans
 version_facet = "version"            # optional, the default shown
+expected_version = "image_tag"       # optional: dd_version (default) | image_tag
 argocd = "~/repos/my-api-argocd"
 values = { sandbox = "apps/my-api/sandbox/values.yaml", production = "apps/my-api/production/values.yaml" }
 ```
@@ -384,7 +385,10 @@ values = { sandbox = "apps/my-api/sandbox/values.yaml", production = "apps/my-ap
   memory; without `span_filter` the traffic counts every span of the service.
 - The deploy moment is the last commit that touched the env's `values` file in the local argocd
   repo (`ws` never pulls it; a repo behind its upstream is a warning). The expected version is the
-  `DD_VERSION` of that file.
+  `DD_VERSION` of that file, or with `expected_version = "image_tag"` the `tag:` of its `image:`
+  block (top-level or nested under a subchart key), for a chart that sets the version from the
+  image tag. Check in the observability tool which one the service reports; a service that reports
+  no version leaves the default, and its version check is `sem_dados`.
 - An env that only some services have (a values file missing for the others) needs `--only KEY`.
 
 ## Release
@@ -664,7 +668,7 @@ Design: [docs/specs/](docs/specs/2026-10-26-new-name-check-design.md).
 | `ws handoff refresh FILE [--diff]` | Re-renders only the block between the `ws:state` markers of a handoff file; `--diff` writes nothing and prints what changed in the repos, worktrees and PRs since the file was written |
 | `ws handoff check FILE` | JSON verdict on a handoff file (place, name, mode 600, title, a filled "Próximos passos" in every front, state block, resume order, placeholders; warnings for over 300 lines and `/tmp/` paths); exit 0 when ok, 1 otherwise; the skill `handoff` runs it |
 | `ws env check REPO --env ENV (--ref REF \| --deployed) [--strict] [--json]` | Compares the env var names the code reads at that commit (never the working tree) with the Parameter Store names under the environment's prefix and the argocd values (`[env_check]`); names only, never a value; exit 0 nothing to fix, 1 a required name missing or a name left in argocd (with `--strict`, also a name with a default), 2 setup, 3 the store cannot be listed or read |
-| `ws deploy-check plan --env ENV [--at ISO] [--only KEY...]` / `script KEY --env ENV [--at ISO]` / `queries KEY --env ENV [--at ISO]` | `plan` prints as JSON the services of `[deploy_check]` in deploy order, each with its deploy (the last argocd commit of the env's values file, or `--at`), tag, `DD_VERSION`, windows and checks, plus `warnings`; `script` prints the program for the observability tool's code runner, one service; `queries` the classic-tool calls for the same checks; read-only, never pulls; exit 1 unknown env, service or no deploy found, 2 setup (a missing or invalid `[deploy_check]`) |
+| `ws deploy-check plan --env ENV [--at ISO] [--only KEY...]` / `script KEY --env ENV [--at ISO]` / `queries KEY --env ENV [--at ISO]` | `plan` prints as JSON the services of `[deploy_check]` in deploy order, each with its deploy (the last argocd commit of the env's values file, or `--at`), tag, `DD_VERSION`, `expected_version`, windows and checks, plus `warnings`; `script` prints the program for the observability tool's code runner, one service; `queries` the classic-tool calls for the same checks; read-only, never pulls; exit 1 unknown env, service or no deploy found, 2 setup (a missing or invalid `[deploy_check]`) |
 | `ws observe new TASK --project SLUG --job TEXT --switched-off DATE [--days N] [--timezone TZ]` | Writes the observation plan (private, with commented examples); refuses an existing one; `check TASK [--project SLUG]` validates the plan and each database query; `show TASK [--project SLUG] [--json]` prints the plan |
 | `ws observe run TASK [--project SLUG] [--day DATE] [--check ID]...` | Runs the database checks of the day and records each value with its real times; prints as JSON what the observability tool and the user still have to answer (`observability` with the exact `next`, `record` and `fallback` lines, `ask`), `problems` and `warnings`; Claude Code asks you first (the `ask` rule and the gate); exit 1 a problem, 2 setup, 3 database unreachable |
 | `ws observe request TASK [--project SLUG] [--day DATE] [--check ID]...` / `fallback TASK [--project SLUG] [--day DATE] [--check ID]...` | The text for the observability tool, to send verbatim, and the plain calls for the same checks |

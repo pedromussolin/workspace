@@ -25,8 +25,8 @@ pastes raw logs. The tag commits and any rollback are the user's.
 2. **Plan.** Run `ws deploy-check plan --env <env>` (add `--only <key>...` for one service). Say
    where the deploy is in the order and, for an after window that is not `complete`, when it will
    be (`ready_at`): the check then compares the elapsed part and says so. A warning about a local
-   argocd repo behind its upstream goes to the user as is: `ws` never pulls, so ask the user to. A warning that no `DD_VERSION` was found
-   means the version check will be `sem_dados`: say so. `--at` without an offset is local time.
+   argocd repo behind its upstream goes to the user as is: `ws` never pulls, so ask the user to. A warning that the version check will be
+   `sem_dados` (no `DD_VERSION`, or no image tag for a service set to `image_tag`): say so. `--at` without an offset is local time.
 3. **Per service**, in the plan's order: `ws deploy-check script <key> --env <env>`, then
    run the JavaScript verbatim (timeout 120) in the `execute_code` tool of whichever Datadog MCP is
    connected (e.g. `mcp__plugin_engineering_datadog__execute_code`), with
