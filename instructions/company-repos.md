@@ -10,7 +10,9 @@ workspace; as seções da empresa (Repositórios, Git, Fluxo da tarefa, Código)
 
 Repo pessoal: lá valem só `~/.claude/CLAUDE.md` e o `CLAUDE.md` do próprio repo, quando existir;
 nenhuma seção deste arquivo vale lá, nem "Cards e horas". Git: commit e push direto na `main`, sem
-pedir.
+pedir. O chat pode começar em `~/repos`: antes de mexer no repo, leia o `CLAUDE.md` e o `AGENTS.md`
+dele, quando existirem, e crie os arquivos dele dentro de `~/repos/architecture-project-generator/`
+(o `~/repos/CLAUDE.md` é um link para este arquivo).
 
 ## Workspace
 

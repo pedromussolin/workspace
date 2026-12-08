@@ -18,7 +18,7 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
 
 ## Próximo passo
 
-Abrir o Claude dentro de `~/repos/architecture-project-generator` e começar o desenho: entender o
-produto (o que gera, para quem, primeiro uso real), depois arquitetura, ferramentas e regras de IA,
+Num chat aberto em `~/repos` (o projeto pode envolver mais de um repo), começar o desenho do
+`architecture-project-generator`: entender o produto (o que gera, para quem, primeiro uso real), depois arquitetura, ferramentas e regras de IA,
 cada decisão num ADR em `docs/adr/`. O primeiro commit é o esqueleto (README, `AGENTS.md`,
 `CLAUDE.md` e os ADRs).
