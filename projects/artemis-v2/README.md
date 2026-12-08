@@ -102,6 +102,7 @@ Todas as referências de código (`arquivo:linha`) apontam para estes commits:
 | 27 | [Agendamentos por produto na aba Liquidação](tasks/27-product-schedules-settlement-tab.md) | — | Melhoria | dev-ae95329f82 | — |
 | 28 | [Zeradas: buscar só o que mudou desde a rodada anterior](tasks/28-zero-installments-window.md) | TS-6054 | HotFix | dev-ae95329f82 | — |
 | 29 | [Contagem do fechamento de lote fake com OFFSET 0](tasks/29-fake-batch-closing-count-offset0.md) | — | Bug | dev-ae95329f82 | — |
+| 30 | [Lote do dia: o lote aberto ganha a data de chegada do pagamento](tasks/30-daily-open-batch-design.md) | — | Melhoria | dev-ae95329f82 | — |
 <!-- /ws:items -->
 
 ## Fases propostas

@@ -7,6 +7,11 @@ pasta). Primeira versão: 26/11. Código citado contra a cessão `origin/master`
 salvo indicação. Muda a D42. [C] = conferido no código, na réplica ou no Datadog; [H] = hipótese, com o
 caminho para validar. "[minha decisão]" marca o que o Pietro não decidiu e pode trocar na revisão.
 
+**Revisto na noite de 08/12:** o padrão do fechamento passa de 7 dias para o dia, com o lote do dia
+(Pietro, 08/12, perguntas 24 (a) e 25 (a)): cada pagamento entra no lote aberto da chave do dia em que
+chegou, e cada lote leva os avulsos do seu dia. O desenho do lote do dia está em
+[30](30-daily-open-batch-design.md); aqui mudam a 5.2, a 5.3 e a ordem.
+
 **Termos (Pietro, 07/12, perguntas 9 e 10):**
 - **avulso:** pagamento sem lote (`liquidacao_lote_id IS NULL`), em qualquer estado;
 - **avulso apto:** o avulso que um fechamento leva (regra de `_eligible_payments_query`,
@@ -54,8 +59,8 @@ avulsos deveriam ser meio que descartáveis, algo que ninguém vai querer ver".
 ## 2. Objetivos
 
 1. **Nenhum avulso sem destino.** O recuo por trava é resolvido na chegada, pela nova tentativa.
-2. **Fechamento sem procurar avulsos de qualquer data.** Horário e automático: só os últimos 7 dias.
-   Tela: 7 dias, ou até 3 meses quando o operador marca (5.2).
+2. **Fechamento sem procurar avulsos de qualquer data.** Tela, horário e automático: os avulsos do dia
+   de cada lote (lote do dia, tarefa 30). Tela com a marcação: até 3 meses (5.2).
 3. **Pagamento de remessa só no lote da remessa,** em qualquer gatilho (Pietro, 07/12, pergunta 5:
    "Não pode ficar em outro lote").
 4. **Lote fechado sempre vai à esteira** (G2).
@@ -80,7 +85,7 @@ envia; troca de configuração que deixa lote aberto sem dono.
 
 | Abordagem | O que troca | Decisão |
 | --- | --- | --- |
-| **A. Nova tentativa na chegada + conferência dos avulsos antes do envio e depois, janela de 7 dias** | o avulso vira exceção; o fechamento só procura quando a contagem não bate | **escolhida** (D43 1a e 2a, 25/11; refinada em 26/11, 07/12 e 08/12) |
+| **A. Nova tentativa na chegada + conferência dos avulsos antes do envio e depois, janela do dia** | o avulso vira exceção; o fechamento só procura quando a contagem não bate | **escolhida** (D43 1a e 2a, 25/11; refinada em 26/11, 07/12 e 08/12; a janela era de 7 dias até a noite de 08/12) |
 | B. Manter a procura no fechamento, com janela de N dias (D43 2b) | simples, mas todo fechamento continua procurando | descartada pelo Pietro em 25/11 |
 | C. Espera maior pela trava dentro da gravação do `cadastrado` (D43 1b) | menos recuos, mas prende os workers da liquidação nas rajadas | descartada em 25/11 |
 | D. Entrada no momento em que o pagamento fica apto (D9 tardia, recompra) | cobre a cessão que termina depois | descartada em 26/11: os dados mostram zero D9 tardia |
@@ -162,12 +167,15 @@ envia; troca de configuração que deixa lote aberto sem dono.
 
 ### 5.2 Fechamento: a janela e a marcação da tela
 
-1. **Horário e automático:** levam os avulsos aptos da chave com `data_criacao` (a data em que o
-   pagamento chegou ao sistema, não a data do pagamento) nos últimos 7 dias, pelo índice dos avulsos.
-2. **Tela, sem a marcação:** a mesma janela de 7 dias (Pietro, 07/12, pergunta 4, e 08/12).
+1. **Horário e automático:** cada lote do dia leva os avulsos aptos da chave com `data_criacao` (a data
+   em que o pagamento chegou ao sistema, não a data do pagamento) no seu dia de Brasília, pelo índice dos
+   avulsos (tarefa 30, 4.5). Até a noite de 08/12 eram 7 dias.
+2. **Tela, sem a marcação:** o mesmo dia de cada lote (Pietro, 08/12: "quero só daquele dia, inclusive
+   isso deveria servir para a listagem").
 3. **Tela, com a marcação:** um campo de data, no máximo 3 meses para trás; o fechamento leva os
    avulsos aptos da chave desde essa data. A opção "estoque todo" não existe (Pietro, 08/12, pergunta
-   16: "O teto poderia ser 3 meses ... Limitarmos inclusive o input de data").
+   16: "O teto poderia ser 3 meses ... Limitarmos inclusive o input de data"). Em que lote do dia vão
+   esses avulsos é a pergunta 1 da tarefa 30.
    - **[C]** Pelo estoque por mês de criação (réplica, 07/12), de setembro a dezembro há no máximo
      ~20,3 mil avulsos somando todos os produtos (set 15.914, out 1.987, nov 2.387, dez 59). O maior
      lote possível fica abaixo do maior lote aberto já visto (73.559). O G1 da revisão (o 1802 inteiro,
@@ -178,7 +186,8 @@ envia; troca de configuração que deixa lote aberto sem dono.
 5. **Contagem na hora, só da chave clicada, só quando o operador marca** (Pietro, 08/12, pergunta 4.2:
    "Não poderia ter uma visão desatualizada?"). Nada de contagem guardada ou view. A contagem limitada
    a 3 meses pelo índice dos avulsos é barata [H: medir com `EXPLAIN` na réplica, às 16h].
-   `contar_avulsos_fora_da_janela` (`:1171`) deixa de ler o estoque inteiro.
+   `contar_avulsos_fora_da_janela` (`:1171`) sai: com a listagem por dia, o avulso é linha do seu dia
+   (tarefa 30, 4.6).
 6. **Conferir antes de procurar:** contar os avulsos aptos da janela, sob a trava do vigente (D-R14).
    Zero: fecha só o lote aberto. Diferente de zero: procura esses avulsos (o mesmo predicado), põe no
    lote, na mesma transação do fechamento, e registra o evento `"Conferência dos avulsos achou
@@ -188,7 +197,8 @@ envia; troca de configuração que deixa lote aberto sem dono.
    nova tentativa em andamento. Renegociação, recompra e aditamento, produto sem configuração e entrada
    desligada não alertam.
 8. **Rodada por horário** (passo 4a, D-R10): as chaves passam a ser os vigentes abertos **com lote
-   `pendente` e com pagamento** (G4, G10) mais as chaves com avulso apto dos últimos 7 dias. Tira a
+   `pendente` e com pagamento** (G4, G10) mais as chaves com avulso apto do dia corrente de Brasília
+   (tarefa 30, 4.5). Tira a
    consulta de 255 s e faz a rodada ignorar os lotes vazios (os 27.399 vazios do 1109) e os vigentes
    que apontam para lote `concluido` (2.077), sem fechar nenhum deles (Pietro, 08/12, pergunta 22).
    Teto de chaves por rodada, com o excedente no log.
@@ -206,16 +216,20 @@ envia; troca de configuração que deixa lote aberto sem dono.
    seguro.
 3. **A tentativa 2 com "nada a fechar" reenvia** os lotes que a tentativa 1 registrou para a mesma
    chave (`run_fake_batch_closing`, `:3941`).
-4. **Conferência depois do fechamento por chave** (tela e horário): avulso apto da chave nos últimos 7
-   dias é sobra de erro. Vai para o lote aberto da chave pela entrada da 5.1, uma liquidação por vez,
-   cada uma na sua transação curta, com alerta. Na rodada por horário, roda uma vez no fim, por produto.
-5. **Conferência de hora em hora** (D-R5): avulso apto com mais que a janela da nova tentativa vai ao
-   lote aberto pela 5.1, com alerta. Cobre o intervalo entre ~10 min e 7 dias quando a nova tentativa
-   não roda (69 dos 73 fechamentos de chave da revisão de 27/11 foram pela tela).
+4. **Conferência depois do fechamento por chave** (tela e horário): avulso apto da chave nos dias que
+   o fechamento levou é sobra de erro. Vai pela entrada da 5.1 ao lote do dia em que chegou, uma
+   liquidação por vez, cada uma na sua transação curta, com alerta. Na rodada por horário, roda uma vez
+   no fim, por produto.
+5. **Conferência de hora em hora** (D-R5): avulso apto com mais que a janela da nova tentativa,
+   chegado hoje ou ontem (dias de Brasília, para cobrir a meia-noite), vai pela 5.1 ao lote do dia em que
+   chegou, com alerta. Se o lote daquele dia já fechou, a 5.1 abre outro lote do mesmo dia, que sai no
+   próximo fechamento da chave. Cobre a nova tentativa que não rodou (69 dos 73 fechamentos de chave da
+   revisão de 27/11 foram pela tela).
 6. **Conferência diária:** uma vez por dia, pelo agendador do banco, conta por produto os avulsos aptos
    **criados depois de 24/11 21:46 UTC**, quando o lote aberto entrou no ar (Pietro, 08/12, pergunta
-   4.4). Leva-os ao lote aberto da chave pela 5.1, com alerta; na remessa, só alerta. Fora desse corte
-   está o estoque, que fica (15 (c)); sem o corte, o alerta dispararia todo dia sobre ele.
+   4.4). Leva-os pela 5.1 ao lote do dia em que cada um chegou (um lote novo daquele dia, se o dele já
+   fechou), com alerta; na remessa, só alerta. Fora desse corte está o estoque, que fica (15 (c)); sem
+   o corte, o alerta dispararia todo dia sobre ele.
    - Aparece na aba Liquidação da configuração do produto, com rótulo, como a retomada das remessas
      (Pietro, 07/12, pergunta 11 (a)).
 7. **Retardatário:** na remessa `por_remessa`, só alerta, sem lote novo (Pietro, 07/12, pergunta 6
@@ -344,8 +358,10 @@ junção: as migrations das duas frentes vão em sequência no Alembic, com uma 
    trabalho depois do commit.
 2. **Nova tentativa** (5.1), com eventos, aviso da D9 e os monitores de "esgotou" e de "falha ao
    publicar". Só acrescenta.
-3. **Passo 4a:** a rodada por horário com a janela de 7 dias e só lotes `pendente` com pagamento
+3. **Passo 4a:** a rodada por horário com a janela do dia corrente e só lotes `pendente` com pagamento
    (5.2.8). Sem migration. Tira a consulta de 255 s.
+   - **Lote do dia** ([30](30-daily-open-batch-design.md)): migration do `dia` no vigente, entrada,
+     fechamento e listagem por dia. Entre o passo 4a e o 4b, para a tela mudar uma vez só.
 4. **Passo 2:** conferência de hora em hora e diária (5.3.5 e 5.3.6), pelo agendador em tabela.
 5. **Passo 4b:** fechamento e tela com a janela, a marcação de até 3 meses e o predicado único (5.2),
    e o índice dos avulsos por migration (D-R8: `CREATE INDEX CONCURRENTLY IF NOT EXISTS`, a mesma
@@ -375,6 +391,7 @@ ordem acima.
   os cards de performance nesta semana; B-R1 já); 14 (avulso não deve existir).
 - **08/12:** 4.2 (contagem na hora, sem visão guardada); 4.4 (conferência diária desde 24/11 21:46
   UTC); 6 (alertas internos); 15 (c); 16 (teto de 3 meses); 17 (a); 18; 19; 20; 21 (a); 22.
+- **08/12, noite:** padrão do dia no lugar de 7 dias; lote do dia; 24 (a); 25 (a); tudo nesta sprint.
 
 ## 8. Abertos
 
@@ -405,7 +422,7 @@ ordem acima.
 - Como publicar depois do commit do `cadastrado` (há o padrão "registrado antes da publicação" em
   `cessao/tasks/liquidacao.py:196`).
 - Os nomes dos eventos e dos campos, seguindo a regra de log (mensagem fixa, o que varia no `extra`).
-- `EXPLAIN` na réplica, às 16h, das contagens com janela da 5.2 (7 dias e 3 meses).
+- `EXPLAIN` na réplica, às 16h, das contagens com janela da 5.2 (o dia e 3 meses).
 - O efeito na tela "Fechar lotes": a contagem de avulsos fora do período e o aviso do diálogo mudam
   com a janela e a marcação.
 - O `statement_timeout` padrão da sessão da aplicação (`SHOW statement_timeout`), para a etapa depois
