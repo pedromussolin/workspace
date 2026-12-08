@@ -11,8 +11,10 @@ from fake_gh import fake_gh  # noqa: F401
 from release_helpers import DAY, World  # noqa: F401
 
 from ws import cli
-from ws.release import build, gitops
+from ws.release import build, gitops, publish
 from ws.release import plan as writeplan
+from ws.release.rules import EnvState
+from ws.release.settings import Environment
 
 pytest_plugins = ["release_helpers"]
 
@@ -173,9 +175,10 @@ def test_sandbox_pr_comes_from_the_sdbx_when_it_exists(ready, fake_gh, capsys): 
     paragraph = "Leva este código para a sandbox, para validar antes da produção."
     assert paragraph in sandbox_pr["body"]
     assert (
-        f"A {CODE}-sdbx tem a sandbox mesclada; difere do código só em: "
-        "sandbox-only.txt, shared.txt." in sandbox_pr["body"]
+        f"A {CODE}-sdbx tem a sandbox mesclada; difere do código só em 2 arquivos."
+        in sandbox_pr["body"]
     )
+    assert "sandbox-only.txt" not in sandbox_pr["body"]
     assert sandbox_pr["body"].index(paragraph) < sandbox_pr["body"].index("## O que traz")
     assert f"refs/heads/{CODE}-sdbx" in ready.refs("repo-a")
 
@@ -601,7 +604,31 @@ def test_env_staging_uses_its_draft_and_the_stg_title_fallback(ready, fake_gh, c
     ]
     body = fake_gh.prs("acme/repo-b")[0]["body"]
     assert "Leva este código para a staging, para validar antes da produção." in body
-    assert f"A {ONLY}-stg tem a staging mesclada; difere do código só em: staging-only.txt." in body
+    assert f"A {ONLY}-stg tem a staging mesclada; difere do código só em 1 arquivo." in body
+    assert "staging-only.txt" not in body
+
+
+SANDBOX = Environment(name="sandbox", branch="sandbox", suffix="-sdbx", default=True)
+
+
+def test_env_pr_fallback_counts_the_files_the_copy_differs_in():
+    copy = f"{CODE}-sdbx"
+    lead = "Leva este código para a sandbox, para validar antes da produção."
+    files = tuple(f"src/m{i}.py" for i in range(40))
+    many = EnvState(name="sandbox", branch="sandbox", copy=copy, differs=files)
+    assert publish._fallback_paragraphs(SANDBOX, many) == (
+        lead,
+        f"A {copy} tem a sandbox mesclada; difere do código só em 40 arquivos.",
+    )
+    one = EnvState(name="sandbox", branch="sandbox", copy=copy, differs=("a.txt",))
+    assert publish._fallback_paragraphs(SANDBOX, one)[1].endswith("só em 1 arquivo.")
+
+
+def test_env_pr_fallback_without_differs_has_only_the_lead():
+    same = EnvState(name="sandbox", branch="sandbox", copy=f"{CODE}-sdbx")
+    assert publish._fallback_paragraphs(SANDBOX, same) == (
+        "Leva este código para a sandbox, para validar antes da produção.",
+    )
 
 
 def test_all_environments_with_production_publish_in_config_order(ready, fake_gh, capsys):  # noqa: F811

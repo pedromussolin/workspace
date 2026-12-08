@@ -181,18 +181,21 @@ def _env_items(
         done = sum(1 for pr in prs if pr.merged_at)
         draft, fallback = _env_draft(name, env, drafts, done, plan_["problems"])
         if draft:
-            paragraphs: tuple[str, ...] = ()
-            if fallback:
-                paragraphs = (
-                    f"Leva este código para a {env.name}, para validar antes da produção.",
-                )
-                if side.differs:
-                    paragraphs += (
-                        f"A {side.copy} tem a {env.branch} mesclada; difere do código só em: "
-                        f"{', '.join(side.differs)}.",
-                    )
+            paragraphs = _fallback_paragraphs(env, side) if fallback else ()
             items.append(_Create(entry, state, env, ref, side.copy, env.branch, draft, paragraphs))
     return items
+
+
+def _fallback_paragraphs(env: Environment, side: rules.EnvState) -> tuple[str, ...]:
+    """The opening of an environment PR that reuses the code PR's text. It gives only the number
+    of files the copy differs in: a large release would turn the list into a wall of text, and
+    `ws release new` and `ws release status` already print it."""
+    lead = f"Leva este código para a {env.name}, para validar antes da produção."
+    count = len(side.differs)
+    if not count:
+        return (lead,)
+    files = "1 arquivo" if count == 1 else f"{count} arquivos"
+    return (lead, f"A {side.copy} tem a {env.branch} mesclada; difere do código só em {files}.")
 
 
 def _repo_items(
