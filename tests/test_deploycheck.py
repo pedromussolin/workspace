@@ -133,6 +133,53 @@ def test_settings_require_order_services_env_tags(tmp_path, argocd, monkeypatch)
     assert loaded.env_tags == {"sandbox": "env-sbx", "prod": "env-prod"}
     assert loaded.services["bff"].span_filter == "operation_name:web.request"
     assert loaded.services["shared"].span_filter is None
+    assert loaded.services["bff"].expected_version == "dd_version"
+
+
+IMAGE_TAG_BFF = (
+    'span_filter = "operation_name:web.request"',
+    'span_filter = "operation_name:web.request"\nexpected_version = "image_tag"',
+)
+
+
+def test_settings_expected_version_is_dd_version_or_image_tag(tmp_path, argocd, monkeypatch):
+    write_config(tmp_path, monkeypatch, config_text(argocd).replace(*IMAGE_TAG_BFF))
+    loaded = deploycheck.load_settings()
+    assert loaded.services["bff"].expected_version == "image_tag"
+    assert loaded.services["shared"].expected_version == "dd_version"
+    text = config_text(argocd).replace(IMAGE_TAG_BFF[0], 'expected_version = "tag"')
+    write_config(tmp_path, monkeypatch, text)
+    with pytest.raises(ConfigInvalid, match=r"services\.bff\.expected_version"):
+        deploycheck.load_settings()
+
+
+def test_image_tag_is_the_expected_version_when_configured(tmp_path, argocd, monkeypatch):
+    (argocd / "envs" / "svc-x.yaml").write_text(NESTED_VALUES)
+    write_config(tmp_path, monkeypatch, config_text(argocd).replace(*IMAGE_TAG_BFF))
+    loaded = deploycheck.load_settings()
+    now = T + timedelta(hours=1)
+    plan = deploycheck.plan(loaded, "sandbox", at=None, only=None, now=now)
+    shared, bff = plan["services"]
+    assert bff["expected_version"] == "prod-1a2b3c4"
+    assert shared["expected_version"] is None
+    assert [w for w in plan["warnings"] if w.startswith("bff")] == []
+    assert any(w.startswith("shared") and "DD_VERSION" in w for w in plan["warnings"])
+    assert params_of(script_for(loaded))["expected_version"] == "prod-1a2b3c4"
+
+    at = datetime(2026, 11, 3, 14, 0, tzinfo=UTC)
+    moved = deploycheck.plan(loaded, "sandbox", at=at, only=["bff"], now=now)
+    assert moved["services"][0]["expected_version"] == "prod-1a2b3c4"
+
+
+def test_image_tag_without_an_image_block_leaves_the_version_unknown(tmp_path, argocd, monkeypatch):
+    (argocd / "envs" / "svc-x.yaml").write_text("other:\n  tag: z9\nDD_VERSION: v1\n")
+    write_config(tmp_path, monkeypatch, config_text(argocd).replace(*IMAGE_TAG_BFF))
+    loaded = deploycheck.load_settings()
+    now = T + timedelta(hours=1)
+    plan = deploycheck.plan(loaded, "sandbox", at=None, only=["bff"], now=now)
+    assert plan["services"][0]["expected_version"] is None
+    assert any("image_tag" in w and "sem_dados" in w for w in plan["warnings"])
+    assert params_of(script_for(loaded))["expected_version"] is None
 
 
 def test_deploy_of_last_tag_commit_tag_and_dd_version(argocd):
@@ -150,6 +197,33 @@ def test_deploy_of_reads_a_mapping_style_dd_version(tmp_path):
     (repo / "envs" / "svc-x.yaml").write_text("image:\n  tag: v9\nextraEnv:\n  DD_VERSION: v9-dd\n")
     found = deploycheck.deploy_of(repo, "envs/svc-x.yaml")
     assert (found["tag"], found["dd_version"]) == ("v9", "v9-dd")
+
+
+NESTED_VALUES = """\
+chart-x:
+  global:
+    fullname: app
+  sidecar:
+    tag: side1
+  image:
+    tag: "prod-1a2b3c4" # after the colon
+
+    # repository: ""
+  istio:
+    enabled: true
+"""
+
+
+def test_deploy_of_reads_an_image_block_nested_under_a_chart_key(tmp_path):
+    repo = make_argocd(tmp_path)
+    values = repo / "envs" / "svc-x.yaml"
+    values.write_text(NESTED_VALUES)
+    found = deploycheck.deploy_of(repo, "envs/svc-x.yaml")
+    assert (found["tag"], found["tag_from_image"]) == ("prod-1a2b3c4", True)
+
+    values.write_text("chart-x:\n  image:\n    pullPolicy: Always\n  istio:\n    tag: z9\n")
+    found = deploycheck.deploy_of(repo, "envs/svc-x.yaml")
+    assert (found["tag"], found["tag_from_image"]) == ("z9", False)
 
 
 def test_deploy_of_warns_when_behind_upstream(tmp_path, argocd):

@@ -19,6 +19,7 @@ from ws.config import config_dir
 from ws.userconfig import ConfigInvalid, load_table
 
 KINDS = ("apm", "rum", "logs")
+VERSION_SOURCES = ("dd_version", "image_tag")
 CHECKS = {
     "apm": ["traffic", "errors", "http_5xx", "p95", "error_logs", "new_errors", "version"],
     "rum": ["traffic", "errors", "new_errors", "version"],
@@ -33,7 +34,12 @@ DEFAULT_MIN_EXTRA_ERRORS = 10
 DEFAULT_VERSION_FACET = "version"
 SIGNATURE_LIMIT = 50
 TAG_LINE = re.compile(r"^\s*tag:\s*[\"']?([^\"'\s#]+)", re.MULTILINE)
-IMAGE_BLOCK = re.compile(r"^image:[ \t]*\n((?:[ \t]+.*\n|[ \t]*\n)*)", re.MULTILINE)
+# Charts used as a subchart nest `image:` under the subchart key; the block ends at a line no
+# deeper than `image:` itself.
+IMAGE_BLOCK = re.compile(
+    r"^(?P<indent>[ \t]*)image:[ \t]*\n(?P<body>(?:(?P=indent)[ \t]+.*\n|[ \t]*\n)*)",
+    re.MULTILINE,
+)
 DD_VERSION_LIST = re.compile(
     r"name:\s*[\"']?DD_VERSION[\"']?\s*\n\s*value:\s*[\"']?([^\"'\s#]+)", re.MULTILINE
 )
@@ -53,6 +59,7 @@ class ServiceSettings:
     values: dict[str, str]
     span_filter: str | None = None
     version_facet: str = DEFAULT_VERSION_FACET
+    expected_version: str = "dd_version"
 
 
 @dataclass(frozen=True)
@@ -96,6 +103,9 @@ def _service(key: str, table: object) -> ServiceSettings:
     span_filter = table.get("span_filter")
     if span_filter is not None:
         span_filter = _text(span_filter, f"{where}.span_filter")
+    expected_version = table.get("expected_version", "dd_version")
+    if expected_version not in VERSION_SOURCES:
+        raise ConfigInvalid(f"{where}.expected_version must be one of {', '.join(VERSION_SOURCES)}")
     return ServiceSettings(
         key=key,
         service=_text(table.get("service"), f"{where}.service"),
@@ -106,6 +116,7 @@ def _service(key: str, table: object) -> ServiceSettings:
         version_facet=_text(
             table.get("version_facet", DEFAULT_VERSION_FACET), f"{where}.version_facet"
         ),
+        expected_version=expected_version,
     )
 
 
@@ -170,7 +181,7 @@ def _read_values(repo: Path, values: str) -> dict:
     except OSError:
         return {"tag": None, "tag_from_image": False, "dd_version": None}
     block = IMAGE_BLOCK.search(text)
-    tag = TAG_LINE.search(block.group(1)) if block else None
+    tag = TAG_LINE.search(block.group("body")) if block else None
     from_image = tag is not None
     tag = tag or TAG_LINE.search(text)
     dd = DD_VERSION_LIST.search(text) or DD_VERSION_MAP.search(text)
@@ -254,11 +265,20 @@ def _entry(
     else:
         moment = _utc(at)
         deploy = {"time": _iso(moment), "source": "at", **_read_values(service.argocd, values)}
-    if deploy["dd_version"] is None:
-        warnings.append(
-            f"{key}: no DD_VERSION found in {values} (file missing or without it);"
-            " the version check will be sem_dados"
-        )
+    if service.expected_version == "image_tag":
+        expected = deploy["tag"] if deploy["tag_from_image"] else None
+        if expected is None:
+            warnings.append(
+                f"{key}: expected_version = image_tag, but {values} has no image: block with a"
+                " tag:; the version check will be sem_dados"
+            )
+    else:
+        expected = deploy["dd_version"]
+        if expected is None:
+            warnings.append(
+                f"{key}: no DD_VERSION found in {values} (file missing or without it);"
+                " the version check will be sem_dados"
+            )
     if deploy["tag"] is None:
         warnings.append(f"{key}: no image tag found in {values}")
     elif not deploy["tag_from_image"]:
@@ -273,6 +293,7 @@ def _entry(
         "kind": service.kind,
         "env_tag": settings.env_tags[env],
         "deploy": deploy,
+        "expected_version": expected,
         "windows": found,
         "complete": found["complete"],
         "ready_at": found["ready_at"],
@@ -314,7 +335,7 @@ def _params(
         "kind": service.kind,
         "span_filter": service.span_filter,
         "version_facet": service.version_facet,
-        "expected_version": entry["deploy"]["dd_version"],
+        "expected_version": entry["expected_version"],
         "min_requests": settings.min_requests,
         "min_extra_errors": settings.min_extra_errors,
         "checks": entry["checks"],
