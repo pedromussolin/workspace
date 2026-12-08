@@ -12,6 +12,19 @@ Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do hi
 
 ### 08/12/2026
 
+**Passagem de chat (08/12, noite, performance):** retomar pela passagem privada
+`~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261208-totais-sem-gatilho-e-lote-do-dia.md`,
+que substitui a de 02/12.
+- **TS-5733:** sem gatilho no banco (23a). Totais do lote fechado calculados depois do fechamento e
+  lote aberto somado na hora (`tasks/04-hot-data-and-config-cache-design.md`); revisão pesada
+  aplicada. As respostas 26 a 29 ainda não estão no texto.
+- **D43:** revista com as respostas de 07 e 08/12 e os casos dos gatilhos de fechamento; padrão do
+  fechamento passa a ser "o dia" (`tasks/13-d43-retry-and-reconciliation-design.md`).
+- **Lote do dia:** desenho novo, `tasks/30-daily-open-batch-design.md`. Faltam as respostas 30 e 31.
+- **D44** (renegociação, recompra e aditamento) espera a conversa com outro dev em 09/12; **D45**:
+  `descartado`.
+- Tudo entra nesta sprint; nenhum card nem código ainda.
+
 **Passagem de chat (08/12, 13h, zeradas do 80):** retomar pela passagem privada
 `~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261208-zeradas-80-limite-ts6098.md`.
 Ela substitui a de 03/12, que foi encerrada.
@@ -856,9 +869,9 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 2. **Linha do 1043:** conferir o fechamento pela operação e atualizar as evidências.
 3. **4, 81 e 1406:** validados em 03/12. Falta medir a diferença publicado × entrou no lote (D9)
    nos quatro.
-4. **Performance** (passagem `HANDOFF-20261202-perguntas-revisao-e-capacidade-esteira.md`):
-   conferir os 41 avulsos de 02/12; 13 perguntas da TS-5733 e da D43; B-R1. A esteira em blocos
-   fica sem data e volta num dia forte medido.
+4. **Performance** (passagem `HANDOFF-20261208-totais-sem-gatilho-e-lote-do-dia.md`): aplicar as
+   respostas 26 a 31 e a D45 nos desenhos 04, 13 e 30; medir a L3 no maior lote do 80; depois o
+   plano, os cards (B-R1 primeiro) e os agentes em paralelo. A esteira em blocos fica sem data.
 5. **Card do beat:** continua parado.
 6. **Depois:** cards da migration (`idle_in_transaction_session_timeout`, `lock_timeout`,
    `pg_blocking_pids`); janela de 24/11 (GDM-374, TS-5925, Parte A, C2); D42, D43, B31, DBA,
