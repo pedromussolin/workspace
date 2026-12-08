@@ -1,16 +1,15 @@
 # GMUD — hotfix TS-6098 (baixa das parcelas zeradas do produto 80)
 
-> **Status (08/12/2026):** rascunho, não publicado no portal. Faltam: janela e quem executa, e as
-> evidências da sandbox (seção "Evidências de validação").
+> **Status (08/12/2026, 20:20):** validada na sandbox; publicada no portal como GDM-388.
 
-PRs: #2852 (hotfix/TS-6098-zeradas-80-leitura-menor → `master`) e #2853
-(hotfix/TS-6098-zeradas-80-leitura-menor-sdbx → `sandbox`).
+PRs: #2852 (hotfix/TS-6098-zeradas-80-leitura-menor → `master`, commit `2103e3267`) e #2853
+(cópia da sandbox, mergeada em 08/12 às 18:57, `ebf6d5dea`).
 
 Tipo: Mudança não programada
 
 ## Início / Fim
 
-08/12/2026, a definir, antes das 02:30 de 09/12 (horário de Brasília). Executa o deploy: a definir.
+08/12/2026, das 20:20 às 20:40 (horário de Brasília).
 
 ## Summary
 
@@ -36,11 +35,18 @@ Liquidação: baixa das parcelas zeradas do produto 80 volta a funcionar
     lotes de 07/12, de 824.860 para 23.710 parcelas;
   - a consulta das parcelas de valor nominal zero roda em fatias de 10 minutos, cada uma bem abaixo
     do limite de 120 s;
-  - o limite da tarefa passa de 540 s para 1.080 s, configurável pela variável de ambiente
-    `BAIXA_PARCELAS_ZERADAS_TEMPO_LIMITE_S` (opcional; sem ela vale 1.080 s);
+  - o limite da tarefa passa de 540 s para 1.080 s; o limite duro passa a ser o brando mais o
+    statement timeout da consulta mais 60 s (1.260 s com os valores padrão);
+  - quatro parâmetros passam a vir de variáveis de ambiente, lidas pelo `CessaoConfig` quando o
+    pod sobe: `BAIXA_PARCELAS_ZERADAS_TEMPO_LIMITE_S` (1080), `..._TIMEOUT_CONSULTA_MS` (120000),
+    `..._TAMANHO_DO_BLOCO` (5000) e `..._FATIA_MINUTOS` (10); valor ausente, inválido, zero ou
+    negativo cai no padrão;
   - o resultado de cada rodada registra quantas parcelas foram conferidas e o tempo de leitura.
-- **platform-cessao-argocd:** tag nova em `asgard-production` e `viva-production` (hoje as duas em
-  `prod-0dea914`), num commit só.
+- **Parameter Store:** as quatro variáveis já criadas em 08/12 com os valores padrão, no caminho
+  da cessão em produção e na sandbox (caminhos no arquivo privado do projeto); a versão em
+  produção hoje não as lê.
+- **platform-cessao-argocd:** tag nova em `asgard-production` (hoje `prod-5f1dcf6`, a release de
+  08/12, #2851). O `viva-production` (hoje `prod-0dea914`) não muda nesta GMUD.
 
 **O que não muda**
 - O critério das zeradas, o horário (03:00 dos dias úteis), a janela de cada rodada e os
@@ -70,7 +76,8 @@ Não
   num lote real de 04/12, as 34.196 parcelas pagas com baixa estavam todas fechadas.
 - **Volume maior que o medido numa fatia de 10 minutos** → uma consulta pode passar de 120 s e a
   rodada falha como hoje → segura: a pior fatia medida tem ~70 mil processos do 80 (07/12, das 08:00
-  às 08:10), com projeção de 15 a 30 s; o resultado de cada rodada mostra o tempo de leitura.
+  às 08:10), com projeção de 15 a 30 s; se acontecer, a fatia e o timeout mudam no Parameter Store,
+  com reinício do worker, sem deploy; o resultado de cada rodada mostra o tempo de leitura.
 - **Rodada mais longa ocupa um processo do worker por mais tempo** (limite de 18 min, antes 9) →
   menos capacidade na fila `liquidacao_lote_celery` nesse intervalo → segura: roda às 03:00, fora do
   horário dos lotes; projeção de 2,5 a 7 min para a rodada de 09/12; o `worker` tem 15 réplicas.
@@ -86,20 +93,20 @@ Não
   produto 80 (baixa de R$ 0, extrato `parcelas_nulas`).
 - **Infra:** leitura na réplica em instruções menores (até ~450 por rodada de 3 dias, as vazias em
   milissegundos); worker `worker`, fila `liquidacao_lote_celery`.
-- **Deploy:** reinício dos pods da cessão, sem indisponibilidade prevista; sem migration; variável
-  nova opcional, com padrão no código.
+- **Deploy:** reinício dos pods da cessão no asgard, sem indisponibilidade prevista; sem migration;
+  as variáveis novas já estão no Parameter Store.
 
 ## Plano de implantação
 
 **Antes da janela**
-- Merge da PR #2853 na `sandbox` e tag `sand-<sha>` no `asgard-sandbox`; validação nas evidências.
-- Merge da PR #2852 na `master`; a tag a subir contém o commit `2d63acc47`
-  (`git merge-base --is-ancestor`).
+- Merge da PR #2852 na `master`; a tag a subir contém o commit `2103e3267`
+  (`git merge-base --is-ancestor`), e entre `prod-5f1dcf6` e ela só entram os commits da #2852.
 
-**Na janela** (executa: a definir)
-1. Trocar a tag pela `prod-<sha>` do merge da #2852 em `asgard-production` e `viva-production` no
-   `platform-cessao-argocd` (um commit) e sincronizar.
-2. Conferir: pods `worker` novos em Running, sem reinício; a versão nova (`prod-<sha>`) no Datadog.
+**Na janela**
+1. Trocar a tag pela `prod-<sha>` do merge da #2852 em `asgard-production` no
+   `platform-cessao-argocd` e sincronizar.
+2. Conferir: pods novos em Running, sem reinício; a versão nova (`prod-<sha>`) no Datadog, sem
+   erro novo.
 3. Recuperar o atraso, conforme o horário do deploy:
    - até ~22:00: rodada manual de 07/12, `POST /agendamento/<chave do 80>/executar` com
      `{"solicitado_por": "...", "payload": {"enviados_desde": "2026-12-07", "enviados_ate":
@@ -116,27 +123,32 @@ Não
 
 ## Plano de Rollback
 
-1. Voltar a tag anterior (`prod-0dea914`) em `asgard-production` e `viva-production` e sincronizar.
+1. Voltar a tag anterior (`prod-5f1dcf6`) em `asgard-production` e sincronizar.
 2. Com a versão anterior, a rodada do 80 volta a falhar: desativar o agendamento do 80 até a nova
    correção.
 3. Sem dado a desfazer no banco; uma baixa indevida sai com `DELETE /liquidacao/pagamentos` pelo
    `proc_id`, enquanto o lote não vai para a administradora.
-4. A variável `BAIXA_PARCELAS_ZERADAS_TEMPO_LIMITE_S`, se criada, pode ficar: a versão anterior não
-   a lê.
+4. As quatro variáveis podem ficar no Parameter Store: a versão anterior não as lê.
 
 ## Evidências de validação
 
-- Branch do hotfix (`2d63acc47`): suíte inteira, 6.863 passam e 243 pulados; arquivos das zeradas,
-  44 testes unitários e 25 de integração com Postgres real (novos: filtro do tipo de pagamento,
-  fatias contíguas e as bordas entre elas, janela vazia, limite da tarefa pela variável).
-- CI da PR #2852: Tests e Build & Push passam; o semgrep falha, como em toda execução da `master`.
-- Cópia da sandbox (`18d8ebe70`): 7.564 passam, 244 pulados e 2 falhas fora do escopo, os testes da
-  TS-6097 em `test/geradores/test_cessao_certifiqi.py` (versão da `westworld` na `sandbox`); o
-  mesmo resultado no CI da PR #2853.
-- Réplica de produção (08/12): nos lotes do 80 enviados em 07/12, 800.617 pagamentos de baixa e
+- **Testes, branch do hotfix (`2103e3267`):** suíte inteira, 6.866 passam e 243 pulados; 25 testes
+  de integração das zeradas com Postgres real. Novos: filtro do tipo de pagamento, fatias contíguas
+  e as bordas entre elas, janela vazia, leitura das quatro variáveis, padrão para valor inválido ou
+  não positivo, limite duro pelo timeout da consulta.
+- **Testes, cópia da sandbox (`8054200e8`):** 7.567 passam, 244 pulados e 2 falhas fora do escopo,
+  os testes da TS-6097 em `test/geradores/test_cessao_certifiqi.py` (versão da `westworld` na
+  `sandbox`); o mesmo no CI do merge (execução `48170979611`: Build & Push com sucesso).
+- **Sandbox, versão `sand-ebf6d5d`** (merge `ebf6d5dea`, contém `2103e3267`): tag trocada às 19:58
+  (argocd `1513063`); todos os pods da cessão na versão nova, sem erro de aplicação (Datadog).
+- **Sandbox, rodada manual do 80** (08/12, 23:13:51 a 23:13:57 UTC; execução `338e57f8`, task
+  `ee0004fb`, trace `18182148021068417624`): janela de 01/12 00:00 a 08/12 20:13 (Brasília),
+  ~1.130 fatias de 10 min; terminou com sucesso em 5,9 s, `segundos_de_leitura` 5,6, `total` 0 e
+  `parcelas_pagas_conferidas` 0. A sandbox não tem lotes do 80 nessa janela: a rodada prova a
+  versão, a leitura das variáveis e os campos novos; a seleção com dados está coberta pelos testes
+  de integração e pelas medições na réplica.
+- **Réplica de produção (08/12):** nos lotes do 80 enviados em 07/12, 800.617 pagamentos de baixa e
   24.243 parciais; `EXPLAIN` das consultas novas: a fatia de 10 min no pico usa o índice de
   `data_criacao`, e o filtro do tipo de pagamento não acrescenta leitura.
-- Datadog, trace da rodada de 07/12 (`271015337019950079`): 400,6 s de leitura em 412 s; 382,8 s
-  na conferência em blocos das parcelas pagas.
-- Sandbox: a preencher depois da validação (versão `sand-<sha>`, rodada manual, duração e campos
-  novos no resultado).
+- **Datadog, trace da rodada de 07/12 em produção** (`271015337019950079`): 400,6 s de leitura em
+  412 s; 382,8 s na conferência em blocos das parcelas pagas.
