@@ -749,6 +749,7 @@ Prose under `projects/` is in PT-BR; folder and file names are in English.
 | [valids](projects/valids/README.md) | The VALIDs feature: the controllership's allowance dashboard (PDD) on the partner portal, fed by the data lake |
 | [vm-migration](projects/vm-migration/README.md) | Moving everything off a departing developer's automation VM (initiative TS-5645): screens, reports and scripts (epic TS-5704) and the settlement flows of one customer (epic TS-5705) |
 | [ai-studies](projects/ai-studies/README.md) | Study guide of the AI concepts used in this workspace |
+| [architecture-project-generator](projects/architecture-project-generator/README.md) | Continuity of the personal repo of the same name (where it stopped, next step, handoffs); its product decisions are ADRs in that repo |
 | [standalone](projects/standalone/README.md) | Tasks that belong to no project |
 
 New projects start with `ws project new <slug>`.
