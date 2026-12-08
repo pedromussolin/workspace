@@ -2,9 +2,15 @@
 
 # Regras de ~/repos
 
-Todo repo aqui é da empresa, menos o `workspace`, que é pessoal. As regras para todo repo estão em
-`~/.claude/CLAUDE.md`; "Cards e horas" vale também no workspace; as seções da empresa (Repositórios,
-Git, Fluxo da tarefa, Código) não valem no workspace.
+Todo repo aqui é da empresa, menos o `workspace` e o `architecture-project-generator`, que são
+pessoais. As regras para todo repo estão em `~/.claude/CLAUDE.md`; "Cards e horas" vale também no
+workspace; as seções da empresa (Repositórios, Git, Fluxo da tarefa, Código) não valem no workspace.
+
+## architecture-project-generator
+
+Repo pessoal: lá valem só `~/.claude/CLAUDE.md` e o `CLAUDE.md` do próprio repo, quando existir;
+nenhuma seção deste arquivo vale lá, nem "Cards e horas". Git: commit e push direto na `main`, sem
+pedir.
 
 ## Workspace
 
