@@ -78,7 +78,9 @@ def test_config_without_the_table_exits_2(tmp_path, monkeypatch, capsys):
     )
     monkeypatch.setenv("WS_CONFIG_DIR", str(tmp_path))
     assert main(["deploy-check", "plan", "--env", "sandbox"]) == 2
-    assert "deploy_check.order" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "no [deploy_check] table" in err
+    assert '"[deploy_check]" in README.md' in err
 
 
 def test_unknown_env_service_or_bad_at(configured, capsys):

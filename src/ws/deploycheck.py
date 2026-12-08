@@ -112,6 +112,10 @@ def _service(key: str, table: object) -> ServiceSettings:
 def load_settings() -> DeployCheckSettings:
     path = config_dir() / "config.toml"
     table = load_table("deploy_check")
+    if not table:
+        raise ConfigInvalid(
+            f'{path} has no [deploy_check] table; see "[deploy_check]" in README.md'
+        )
     order = table.get("order")
     if not isinstance(order, list) or not order:
         raise ConfigInvalid(f"{path}: deploy_check.order must be a non-empty list")

@@ -110,6 +110,9 @@ def test_settings_require_order_services_env_tags(tmp_path, argocd, monkeypatch)
         deploycheck.load_settings()
     path = cfg / "config.toml"
     path.write_text("[tracker]\nkind = \"jira\"\n[tracker.jira]\nsite = 'x'\n")
+    with pytest.raises(ConfigInvalid, match=r"no \[deploy_check\] table.*README\.md"):
+        deploycheck.load_settings()
+    path.write_text("[deploy_check]\nwindow_minutes = 30\n")
     with pytest.raises(ConfigInvalid, match="deploy_check.order"):
         deploycheck.load_settings()
     ok = config_text(argocd)
