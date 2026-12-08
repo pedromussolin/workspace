@@ -10,6 +10,33 @@ Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do hi
 
 ## Onde parei
 
+### 08/12/2026
+
+**Passagem de chat (08/12, 13h, zeradas do 80):** retomar pela passagem privada
+`~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261208-zeradas-80-limite-ts6098.md`.
+Ela substitui a de 03/12, que foi encerrada.
+- **Zeradas do 80 falhando [C]:**
+  - a rodada das 03:00 de 08/12 caiu em 275 s, com o statement timeout de uma consulta;
+  - a rodada manual de um dia (07/12) caiu em 581 s, com o `SoftTimeLimitExceeded` do limite de
+    540 s;
+  - as zeradas do 80 estão sem baixa desde 07/12 às 03:00;
+  - o limite está fixo no código e a janela manual só aceita dias inteiros, então a recuperação
+    depende de um hotfix.
+- **TS-6098** (criado em 07/12 como melhoria fora da sprint) vira bug de produção nesta sprint.
+  Um agente vai desenhar a solução a partir do brief privado `agents/brief-solucao-zeradas-80.md`.
+- **Fechado da passagem de 03/12:**
+  - **limpeza das branches e worktrees** da TS-6051, da TS-6054 e da release de 03/12;
+  - **cards da revisão da TS-6051:**
+    - TS-6106: nova tentativa pela contagem de falhas, com alerta na `.dlq`;
+    - TS-6107: rejeição com contrato e parcela repetidos;
+  - **15 e 581:** acumulado resolvido em 04/12;
+  - **EC2 de automações:** conferida, com P3 a P8 desligados;
+  - **GMUD:** GDM-385 em ordem.
+- **Chat de 07/12:**
+  - **lotes:** os 4 lotes fechados sem envio foram reenviados (TS-6089);
+  - **cards concluídos:** TS-6088, TS-6089 e TS-6091;
+  - **TS-5150:** recebeu a descrição.
+
 ### 03/12/2026
 
 **Passagem de chat (03/12, 19h20, validação de 04/12):** retomar pela passagem privada
@@ -822,12 +849,13 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 
 ## Próximo passo
 
-1. **04/12, validação do deploy de 03/12** (passagem
-   `HANDOFF-20261203-validacao-deploy-0412.md`): zeradas das 03:00 dos cinco produtos (80 contra
-   os 540 s; 15 e 581 recusam sem o acumulado), acumulado do 15 e do 581, retornos e `.dlq`.
+1. **TS-6098, zeradas do 80** (passagem `HANDOFF-20261208-zeradas-80-limite-ts6098.md`):
+   - mudar o card para bug nesta sprint;
+   - disparar o agente de desenho (Opus, esforço máximo) e aprovar o desenho;
+   - fazer o hotfix e depois recuperar o atraso desde 07/12 às 03:00.
 2. **Linha do 1043:** conferir o fechamento pela operação e atualizar as evidências.
-3. **80:** virou em 03/12; validar em 04/12 (frente 3 da mesma passagem). **4, 81 e 1406:**
-   validados em 03/12. Falta medir a diferença publicado × entrou no lote (D9) nos quatro.
+3. **4, 81 e 1406:** validados em 03/12. Falta medir a diferença publicado × entrou no lote (D9)
+   nos quatro.
 4. **Performance** (passagem `HANDOFF-20261202-perguntas-revisao-e-capacidade-esteira.md`):
    conferir os 41 avulsos de 02/12; 13 perguntas da TS-5733 e da D43; B-R1. A esteira em blocos
    fica sem data e volta num dia forte medido.
