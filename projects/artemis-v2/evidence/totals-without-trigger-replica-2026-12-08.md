@@ -8,8 +8,10 @@
 - Escrita como join simples, a mesma soma faz o planejador varrer a tabela de pagamentos inteira: a
   estatística da coluna do lote estima ~102 mil pagamentos por lote, e a média medida é 119. Escrita
   lote a lote (`LATERAL`), ela usa o índice.
-- Nenhum dos 98.608 processos de contrato apagados de 24/11 a 08/12 tem pagamento. Procurar os
-  apagados a partir do índice parcial custa 53 s e não serve para tela.
+- Nenhum dos 98.608 processos de contrato apagados de 24/11 a 08/12 tem pagamento, em lote aberto,
+  em lote fechado ou sem lote (a medição 4 olhou só os lotes de vigente aberto; a revisão da tarde
+  refez sem esse recorte, abaixo). Procurar os apagados a partir do índice parcial custa de 43 a 53 s
+  e não serve para tela.
 
 Desenho que usa estes números: [04-hot-data-and-config-cache-design.md](../tasks/04-hot-data-and-config-cache-design.md).
 
@@ -50,6 +52,22 @@ lote aberto (73.559 pagamentos) com a cadeia levou 50,0 s com o cache frio, ~680
   `FAKE_BATCH_REQUIRED_ASSIGNMENT_STATE`, `:215`).
 - **[H]** se um processo `cadastrado` pode passar depois a `rejeitado` ou `errado`. Para validar,
   contar no log de estados do processo do contrato as passagens de `cadastrado` para esses estados.
+
+## Revisão da 23a (08/12, à tarde)
+
+Consultas da revisão adversarial do desenho, na mesma réplica, uma por vez, só leitura. O SQL está
+na pasta privada do projeto, em `scripts/sql/20261208_revisao23a_*.sql`.
+
+| O que | Resultado |
+|---|---|
+| Pagamento de contrato apagado em qualquer lugar (lote aberto, lote fechado ou sem lote), desde 01/12 | 0; 2,7 s |
+| O mesmo desde 24/11 | 0; 43,3 s |
+| Vigentes abertos pelo estado do lote | `concluido` 2.077 (920 nos últimos 6 meses, 85 nos últimos 30 dias, o mais novo de 24/11); `pendente` 27.733 |
+| Exclusões de pagamento por lote desde 30/10 | até 7.762 num lote em 55 s (30/11) e 6.644 em 28 s (02/12) |
+| Maiores lotes do produto 80 em 7 dias | 580.873 (lote 1852820), 493.550, 294.422, 235.136, 175.449, 167.215 e 112.601 pagamentos; no 80, cada pagamento é uma remessa |
+| Plano da soma completa do lote 1852820 (só `EXPLAIN`) | junção aninhada, 4 buscas por índice por pagamento (parcela, contrato, processo do contrato e processo da liquidação) |
+| `pg_stats` de `liquidacao_pagamento.liquidacao_lote_id` | `n_distinct` 7.637, `null_frac` 0,0017, correlação 0,985 |
+| `pg_stats` de `contrato.sacado_id` e `liquidacao_pagamento.parcela_id` | `null_frac` 0 |
 
 ## Envios por produto (pergunta 21 do usuário, 08/12)
 
