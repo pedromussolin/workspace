@@ -1,9 +1,10 @@
 # Sprint de performance (até 15/12): plano de implementação (índice)
 
-> Para quem executa: cada card ganha o próprio plano (`superpowers:writing-plans`) antes do código,
-> escrito pelo agente do card no primeiro passo. O card de arquitetura para no plano até o Pietro
-> aprovar; os outros seguem. Execução por agentes em worktree própria, um card por agente
-> (`docs/conventions/agents.md`), revisão e merge pelo controlador.
+> Para quem executa: os três desenhos foram aprovados em 09/12, então os cards seguem do brief ao
+> código sem parar no plano; param só onde o desenho manda (lista de rotas do cache, estudo da L4).
+> Execução por agentes em worktree própria, um card por agente (`docs/conventions/agents.md`),
+> revisão e merge pelo controlador. Briefs e entregas na pasta privada do projeto,
+> `agents/sprint-20261209/`.
 
 **Objetivo:** entregar nesta sprint os desenhos de performance da Artemis V2: a D43 (nova tentativa,
 conferência dos avulsos e gatilhos de fechamento), o lote do dia e a TS-5733 (totais guardados e cache
@@ -21,12 +22,8 @@ Código contra a cessão `origin/master` **be154bb6a** (08/12/2026).
 
 ## Condições para começar
 
-1. **Aprovação dos três desenhos pelo Pietro** (mudança de arquitetura: schema novo, listener,
-   tarefa na réplica, permissão nova no BFF). O 04 diz "aguardando a aprovação"; o 13-d43 e o 30 têm
-   itens "[minha decisão]" (13-d43, seção 6; 30, 4.4 e 4.10). Sem ela, só a B-R1 (P1) e o card 1 (P2)
-   podem começar: não mudam arquitetura.
-2. **Validação da D43 com o negócio** (13-d43, seção 8): muda o que o fechamento leva. Pergunta 2 no
-   fim deste arquivo.
+1. ~~Aprovação dos três desenhos pelo Pietro~~: aprovados em 09/12, com os itens "[minha decisão]".
+2. ~~Validação da D43 com o negócio~~: o código não espera (09/12, pergunta 2).
 3. **DBA antes de produção** (não antes do código): seção 12 do 04 para o schema `totals` (P14), a
    migration do `dia` (P6) e o índice dos avulsos (P9).
 
@@ -60,7 +57,7 @@ card permite, esforço padrão; sobe um nível se voltar com defeito que o agent
 | P5 | D43 passo 4a: rodada por horário com a janela do dia corrente, só lotes `pendente` com pagamento | 13-d43 5.2.8 | cessão | P4 (arquivo) | 1,5 | sonnet |
 | P6 | Lote do dia, cessão: migration do `dia`, entrada com interruptor, fechamento por dia, listagem e lista da linha (forma definitiva da P1) | 30 4.1-4.6, 8 itens 1-4 | cessão, front | P5, P14 (migration) | 5 | opus |
 | P7 | Lote do dia, marcação por dia: prévia, pedido e job; duas rotas no BFF; diálogo, progresso e "tentar de novo" | 30 4.10 | cessão, BFF, front | P9 | 4 | opus |
-| P8 | D43 passo 2: conferência de hora em hora e diária pelo agendador em tabela | 13-d43 5.3.5-5.3.6 | cessão | P3 | 3 | sonnet |
+| P8 | D43 passo 2: conferência de hora em hora e diária pelo agendador em tabela, com o rótulo na aba Liquidação | 13-d43 5.3.5-5.3.6 | cessão, front | P4 | 3 | sonnet |
 | P9 | D43 passo 4b: fechamento e tela com a janela, marcação de até 3 meses, predicado único, índice dos avulsos | 13-d43 5.2 | cessão, BFF, front | P6 | 4 | opus |
 | P10 | D43 passo 4c: retardatário com alerta, `fechando` como `fechada`, guarda do par, gancho, linha `origem:` sem pagamento de remessa | 13-d43 5.1.11, 5.3.7-8, 5.5.3-4 | cessão | P9 | 3 | sonnet |
 | P11 | D43: remessa automática, duplicado fora do total e remessa presa com alerta | 13-d43 5.5.1-2 | cessão | P10 (arquivo) | 2 | sonnet |
@@ -75,7 +72,13 @@ card permite, esforço padrão; sobe um nível se voltar com defeito que o agent
 | P20 | Card 8: recarga manual do cache (rota, permissão `product-settings-cache:run`, botão, papel no Azure) | 04 9.3 | cessão, BFF, front | P19 | 3 | sonnet |
 
 Total: ~64 h do Pietro, contra ~37 h que sobram da sprint (hoje à tarde e 10, 11, 14 e 15/12, a 8,8 h
-por dia), antes do suporte. Não cabe tudo em produção até 15/12; a pergunta 3 decide o corte.
+por dia), antes do suporte. Tudo entra nesta sprint mesmo assim (09/12, pergunta 3).
+
+**No Jira (09/12):** P1 TS-6122, P2 TS-6123, P3 TS-6124, P4 TS-6125, P5 TS-6126, P6 TS-6127, P7
+TS-6128, P8 TS-6129, P9 TS-6130, P10 TS-6131, P11 TS-6132, P12 TS-6133, P13 TS-6134, P14 TS-6135,
+P15 TS-5733 (o card que já existia, editado), P16 TS-6136, P17 TS-6137, P18 TS-6138, P19 TS-6139,
+P20 TS-6140. Itens 33 a 51 deste projeto; o TS-5733 segue no item 04. Estimativas no Jira com a
+folga de 20%.
 
 ## Raias e arquivos
 

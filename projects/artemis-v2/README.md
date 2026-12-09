@@ -102,8 +102,26 @@ Todas as referências de código (`arquivo:linha`) apontam para estes commits:
 | 27 | [Agendamentos por produto na aba Liquidação](tasks/27-product-schedules-settlement-tab.md) | — | Melhoria | dev-ae95329f82 | — |
 | 28 | [Zeradas: buscar só o que mudou desde a rodada anterior](tasks/28-zero-installments-window.md) | TS-6054 | HotFix | dev-ae95329f82 | concluída |
 | 29 | [Contagem do fechamento de lote fake com OFFSET 0](tasks/29-fake-batch-closing-count-offset0.md) | — | Bug | dev-ae95329f82 | — |
-| 30 | [Lote do dia: o lote aberto ganha a data de chegada do pagamento](tasks/30-daily-open-batch-design.md) | — | Melhoria | dev-ae95329f82 | — |
 | 31 | [Zeradas: rodada agendada sem reler o dia anterior](tasks/31-zero-installments-window-no-reread.md) | TS-6115 | Melhoria | dev-ae95329f82 | a fazer |
+| 33 | [B-R1: lista de pagamentos da linha do lote aberto em duas consultas indexadas](tasks/33-open-batch-row-payments-list.md) | TS-6122 | Bug | dev-ae95329f82 | — |
+| 34 | [Soma dos lotes abertos pelo índice do lote, sem o cadastro (L2)](tasks/34-open-batch-sum-without-registry.md) | TS-6123 | Melhoria | dev-ae95329f82 | — |
+| 35 | [D43: envio à administradora logo depois do commit e reenvio do lote parado](tasks/35-send-after-commit-and-stuck-batch-resend.md) | TS-6124 | Melhoria | dev-ae95329f82 | — |
+| 36 | [D43: nova tentativa do pagamento que não entrou no lote aberto](tasks/36-open-batch-entry-retry.md) | TS-6125 | Melhoria | dev-ae95329f82 | — |
+| 37 | [D43 passo 4a: rodada por horário só com lotes do dia com pagamento](tasks/37-scheduled-round-current-day-window.md) | TS-6126 | Melhoria | dev-ae95329f82 | — |
+| 38 | [Lote do dia: o pagamento entra no lote aberto do dia de chegada](tasks/38-daily-open-batch.md) | TS-6127 | Melhoria | dev-ae95329f82 | — |
+| 39 | [Lote do dia: marcação com data fecha um lote por dia de chegada](tasks/39-daily-batch-dated-closing.md) | TS-6128 | Nova função | dev-ae95329f82 | — |
+| 40 | [D43 passo 2: conferência dos avulsos de hora em hora e diária](tasks/40-unbatched-payments-reconciliation.md) | TS-6129 | Nova função | dev-ae95329f82 | — |
+| 41 | [D43 passo 4b: fechamento com os avulsos do dia e marcação de até 3 meses](tasks/41-closing-window-and-three-month-mark.md) | TS-6130 | Melhoria | dev-ae95329f82 | — |
+| 42 | [D43 passo 4c: retardatário de remessa e guardas do vigente](tasks/42-late-shipment-payments-and-current-guards.md) | TS-6131 | Melhoria | dev-ae95329f82 | — |
+| 43 | [D43: remessa automática com o duplicado fora do total e alerta de remessa presa](tasks/43-automatic-shipment-duplicates-and-stuck-alert.md) | TS-6132 | Melhoria | dev-ae95329f82 | — |
+| 44 | [D43: troca de gatilho ou de agrupamento com avisos e fechar e trocar](tasks/44-trigger-or-grouping-switch-warnings.md) | TS-6133 | Melhoria | dev-ae95329f82 | — |
+| 45 | [D43: lote que fica vazio vira descartado e travas do fechamento](tasks/45-emptied-batch-discarded-and-closing-locks.md) | TS-6134 | Melhoria | dev-ae95329f82 | — |
+| 46 | [TS-5733 card 3: base dos totais guardados dos lotes de liquidação](tasks/46-settlement-batch-totals-base.md) | TS-6135 | Melhoria | dev-ae95329f82 | — |
+| 47 | [TS-5733 card 4b: pagamentos do lote de arquivo grande com a consulta reescrita](tasks/47-large-file-batch-payments-rewrite.md) | TS-6136 | Melhoria | dev-ae95329f82 | — |
+| 48 | [TS-5733 card 5: remessas do lote paginadas e números do arquivo indisponíveis](tasks/48-paginated-batch-shipments.md) | TS-6137 | Melhoria | dev-ae95329f82 | — |
+| 49 | [TS-5733 card 6: totais guardados na listagem de lotes de cessão](tasks/49-assignment-batch-totals.md) | TS-6138 | Melhoria | dev-ae95329f82 | — |
+| 50 | [TS-5733 card 7: cache da configuração nas rotas mais chamadas da API](tasks/50-config-cache-in-api.md) | TS-6139 | Melhoria | dev-ae95329f82 | — |
+| 51 | [TS-5733 card 8: recarga manual do cache da configuração](tasks/51-config-cache-manual-reload.md) | TS-6140 | Nova função | dev-ae95329f82 | — |
 <!-- /ws:items -->
 
 ## Fases propostas

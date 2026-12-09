@@ -17,7 +17,7 @@ devolve até 20 remessas e o resto vem por rota paginada (2 (b)); o reenvio fech
 brainstorm, respondida com a (d): a L3 lê os números do lote e a recusa da administradora do que já
 está gravado, sem nada novo no total nem na tarefa (D46, 8.9).
 
-Aguardando a aprovação do Pietro antes de qualquer código (mudança de arquitetura).
+Aprovado pelo Pietro em 09/12/2026; quebra em cards no [plano da sprint](32-sprint-performance-plan.md).
 Linhas de código valem para `platform-cessao` `origin/master` **0dea9145c** (07/12/2026), salvo
 quando indicado; o que foi conferido em 09/12 vale para **be154bb6a** e diz isso. [C] = conferido
 no código, na réplica ou no Datadog; [H] = hipótese, com o caminho para validar. "Minha escolha"
