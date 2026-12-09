@@ -13,7 +13,8 @@ Revisto em 08/12/2026 depois da revisão adversarial da 23a
 três casos bloqueavam (TA1 a TA3), e as correções estão em 8.1, 8.3, 8.4 e 8.7. Das quatro perguntas
 que ficaram com o Pietro (12a, 2 a 5), três foram respondidas na mesma noite e aplicadas em 09/12: a L1
 devolve até 20 remessas e o resto vem por rota paginada (2 (b)); o reenvio fecha o vigente antes (3
-(b)); as somas rodam na réplica, com a cerca de LSN (5 (b)). A 4 espera a medição (D46).
+(b)); as somas rodam na réplica, com a cerca de LSN (5 (b)). A 4 foi medida e respondida em 09/12:
+(b), o lado da remessa da L3 vem do total (D46, 8.9).
 
 Aguardando a aprovação do Pietro antes de qualquer código (mudança de arquitetura).
 Linhas de código valem para `platform-cessao` `origin/master` **0dea9145c** (07/12/2026), salvo
@@ -202,7 +203,7 @@ marca o que não foi decidido pelo Pietro e pode ser trocado na revisão.
   paginada (8.1, 8.3; card 5).
 - 3 (b): o reenvio fecha o vigente antes. "Reprocessar/reenviar um lote não deveria ter impacto em
   outros" (seção 5).
-- 4: "meça primeiro e decida com o numero, mas inclinado a b" (8.9; D46).
+- 4: "meça primeiro e decida com o numero, mas inclinado a b" (8.9; D46). Medido em 09/12, (b).
 - 5 (b): as somas na réplica, "usando aquele decorator" (8.4).
 
 **08/12/2026:**
@@ -261,7 +262,7 @@ pelo BFF.
 |---|---|---|---|
 | L1 lotes reais | GET `/liquidacao/lotes/reais` → `get_lotes` (`repository.py:546-698`) | a página sai da tabela de lotes; para cada lote da página, um LATERAL lê todos os pagamentos e o processo de cada um, para a soma, a contagem e a lista de remessas (`proc_ids`); depois, uma busca por remessa para `lotes_da_remessa` (`_lotes_por_remessa`, `service.py:1513-1528`; `repository.py:797-885`) | soma e contagem do total gravado do lote fechado; sem total, soma e contagem na hora pelo índice do lote, como a L2 (8.8). Das remessas, a quantidade e no máximo 20 delas, com o `lotes_da_remessa` só dessas 20; o diálogo de CNAB lê a lista por uma rota paginada (Pietro, 08/12, 12a pergunta 2 (b); TA3; card 5) |
 | L2 lotes fake | GET `/liquidacao/fake-batches` → `listar_lotes_fake` (`refact.py:953`) | a soma dos lotes abertos com a cadeia do contrato apagado (`_lotes_abertos_da_listagem_de_lotes_fake`, `refact.py:822-918`): 50 s só no maior lote em 26/11 | a mesma soma pelo índice do lote, sem a cadeia (8.8); os avulsos ficam com a D43 |
-| L3 pagamentos de um lote | lote real: GET `/pagamentos/query` (`service.py:1715-1800`); lote fake: GET `/fake-batches/payments` | a lista de remessas do lote (`remessas_do_lote`, `repository.py:934-955`), passada à página e à contagem como `proc_id IN (…)` (`service.py:1728`, `:1744`; `repository.py:1160-1162`, `:1199`), a contagem com a cadeia (`get_pagamentos_query_paginated`, `:1102-1217`) e as métricas (`metricas_do_lote`, `:1356-1500`) | a contagem pelo total gravado. Com `lote_id`, a página e a contagem deixam de receber a lista de remessas: o filtro é redundante e, num lote do 80, é um IN de 580 mil valores (TA9; minha escolha). Os "ativos do lote" ficam como hoje: saem da mesma varredura do lado da remessa (`_ativos_do_lote_e_da_remessa`, `:1639`), e ler do total não economiza nada. O lado da remessa e os rejeitados: medir antes e decidir com o número, com o Pietro inclinado a ler do total (12a, pergunta 4; D46; 8.9) |
+| L3 pagamentos de um lote | lote real: GET `/pagamentos/query` (`service.py:1715-1800`); lote fake: GET `/fake-batches/payments` | a lista de remessas do lote (`remessas_do_lote`, `repository.py:934-955`), passada à página e à contagem como `proc_id IN (…)` (`service.py:1728`, `:1744`; `repository.py:1160-1162`, `:1199`), a contagem com a cadeia (`get_pagamentos_query_paginated`, `:1102-1217`) e as métricas (`metricas_do_lote`, `:1356-1500`) | a contagem pelo total gravado. Com `lote_id`, a página e a contagem deixam de receber a lista de remessas: o filtro é redundante e, num lote do 80, é um IN de 580 mil valores (TA9; minha escolha). Os "ativos do lote" ficam como hoje: saem da mesma varredura do lado da remessa (`_ativos_do_lote_e_da_remessa`, `:1639`), e ler do total não economiza nada. O lado da remessa e os rejeitados: do total, quando todas as remessas estão só no lote; senão, na hora, como hoje (D46 (b); 8.9) |
 | L4 lotes de cessão | GET `/cessao/query` (`cessao/api/cessao/viewers/cessao.py:306`) | fechados: o contrato buscado pelo `uuid` para cada um dos ~350 mil processos do dia (95 s a contagem); em aberto: um plano que percorre o índice inteiro de `cedente` (24 s) | o total gravado do lote de cessão fechado; a forma exata é **[H]** (8.3) |
 
 Na L1, a escolha dos lotes do fundo já usa só o primeiro pagamento do lote, com dois acessos por
@@ -311,8 +312,8 @@ No schema `totals` (Pietro, 07/12).
   - medidas: a quantidade e o valor pago dos pagamentos que cumprem a regra de 8.2, a quantidade de
     remessas do lote e as 20 primeiras delas (`proc_ids`, na ordem que a L1 usa hoje), que são as que
     a L1 devolve (12a, pergunta 2 (b));
-  - se a D46 for (b): a marca de que cada remessa do lote alimentou só ele, para a L3 ler o lado da
-    remessa do total (8.9, item 4);
+  - para a L3 (D46 (b), 8.9 item 4): a marca de que todas as remessas do lote estão só nele e os
+    rejeitados dessas remessas, nossos e da administradora, em quantidade e valor;
   - a quantidade e o valor pelo índice do lote, calculados junto, para a conferência comparar índice
     com índice (TA11, 8.7);
   - controle: o número de geração (8.4) e a hora do cálculo.
@@ -673,6 +674,23 @@ RabbitMQ.
      L3 mostra. Se confirmar, vira proposta de card para a próxima sprint.
    - O lote do 1901 (remessas de centenas de milhares) não foi medido: com uma remessa por pagamento
      no 80, a decisão já sai do número acima.
+   - **Solução (Pietro, 09/12, D46 (b)):**
+     - a tarefa de 8.4, que já passa por cada pagamento do lote, passa também pelas remessas dele
+       (os processos de cada `proc_id` e os pagamentos deles) e grava, junto do total, a marca de que
+       todas as remessas estão só neste lote e os rejeitados delas (8.3). **[H]** custo: duas buscas
+       por índice a mais por pagamento, ~50% a mais de tarefa; no 1852820, uns 4 a 5 min a mais, na
+       réplica e fora da tela;
+     - na L3, remessas só deste lote: o lado da remessa é o próprio lote e os rejeitados vêm do
+       total, sem nenhuma busca por remessa; remessa dividida com outro lote: na hora, como hoje
+       (lotes de poucas remessas, que já respondem); lote ainda sem total e com mais de 20 remessas
+       (`MAX_REMESSAS_NO_IN`, `repository.py:890`): os números do lote e o aviso de que as métricas
+       da remessa estão em cálculo, em vez da consulta que não termina [minha decisão];
+     - o que mantém certo: a rejeição da administradora apaga o pagamento pelo ORM, o listener marca o
+       total como velho (8.4), e o recálculo refaz os rejeitados. Quando a tarefa de um lote acha uma
+       remessa dividida com outro lote fechado, marca o total do outro como velho, e ele recalcula sem
+       a marca de "só neste lote" [minha decisão];
+     - o achado [H] acima continua igual: a solução mantém a lista de remessas de hoje, a dos
+       pagamentos que sobraram no lote.
 5. **Filtro de texto na L3:** a contagem com filtro varre o lote.
 6. **As tabelas principais crescem** (780 milhões de pagamentos, ~18 milhões por mês): índices maiores,
    manutenção e backup mais lentos. Particionar ou expurgar depende do DMS.
@@ -762,9 +780,8 @@ Quebra da TS-5733, para o `task-shaping` e a gravação pelo `/card` com aprova�
    contrato e processo do contrato (8.8), com teste de integração. Sem migration nem tabela nova.
    Cessão. Se sustenta sozinho: o pagamento de contrato apagado em lote é zero desde 24/11, em lote
    aberto ou fechado (8.2).
-2. **Estudo antes do card 4 (TA13):** a medição do lado da remessa da L3 na réplica (8.9, item 4) e a
-   decisão da D46 (12a, pergunta 4) com o número na mão. Sem código. A pergunta 2 já foi respondida
-   (b).
+2. ~~**Estudo antes do card 4 (TA13)**~~: feito em 09/12 sem card (medição na réplica e D46 (b), 8.9
+   item 4). A numeração dos cards fica como está, porque as outras seções a citam.
 3. **Base dos totais e marca no fechamento:**
    - schema `totals` com o GRANT ao usuário da aplicação na mesma migration (TA6), tabela de
      interruptores e a tabela de totais dos lotes de liquidação;
@@ -788,7 +805,8 @@ Quebra da TS-5733, para o `task-shaping` e a gravação pelo `/card` com aprova�
      (8.5);
    - a carga inicial;
    - a leitura na L1 (soma, contagem e as remessas do card 5) e na L3 (contagem, sem a lista de
-     remessas na página; lado da remessa conforme a D46).
+     remessas na página; lado da remessa e rejeitados do total, pela D46 (b), com a marca e os
+     rejeitados calculados pela tarefa).
 
    Cessão.
 5. **Remessas do lote paginadas** (12a, pergunta 2 (b)): a L1 com a quantidade e até 20 remessas, a
@@ -801,9 +819,8 @@ Quebra da TS-5733, para o `task-shaping` e a gravação pelo `/card` com aprova�
 8. **Recarga manual do cache:** rota na cessão, rota e permissão no BFF, botão no front, papel no
    Azure. Cessão, BFF e front.
 
-Ordem: 1 primeiro, porque a L2 é a pior e não depende de nada; o estudo (2) antes do 4, porque sem
-ele o card 4 não passa no teto de p95 do objetivo 1 para o 80; 3 antes de 4 e 6; 5 junto com o 4;
-4 antes de 6; 7 e 8 não dependem do resto.
+Ordem: 1 primeiro, porque a L2 é a pior e não depende de nada; 3 antes de 4 e 6; 5 junto com o 4;
+4 antes de 6; 7 e 8 não dependem do resto. O estudo (2) já foi feito.
 
 **Fora da TS-5733:**
 - A lista de pagamentos da linha do lote aberto (B-R1): card de bug próprio (Pietro, 07/12).
@@ -896,7 +913,7 @@ Saíram desta lista:
    - Os lotes fechados (`get_lotes_paginated`, `:144`) já somam por fundo e não mudam.
 
 Da revisão de 08/12 (TA3, TA5, TA9 e TA10). Respostas do Pietro na noite de 08/12: 2 (b), 3 (b) e 5
-(b), aplicadas em 09/12; a 4 espera a medição (D46).
+(b), aplicadas em 09/12; a 4 foi medida e respondida em 09/12, (b) (D46).
 
 2. ~~**L1 e as remessas dos lotes grandes (TA3).**~~ Hoje a L1 devolve todas as remessas de cada lote,
    e o diálogo de CNAB as lista e busca. No 80, são centenas de milhares por lote (580.873 no 1852820).
@@ -916,7 +933,7 @@ Da revisão de 08/12 (TA3, TA5, TA9 e TA10). Respostas do Pietro na noite de 08/
      da chave. Nos dois casos, a marca de 8.4 mantém o total certo.
    - **Resposta (Pietro, 08/12): (b).** "Reprocessar/reenviar um lote não deveria ter impacto em
      outros." Vai no card 3 da seção 10.
-4. **L3 dos lotes do 80 (TA9).** Em aberto (D46).
+4. ~~**L3 dos lotes do 80 (TA9).**~~ Respondida em 09/12 (D46 (b)).
    - (a) Aceitar que as métricas da remessa e dos rejeitados crescem com o lote.
    - (b) Quando cada remessa alimentou só aquele lote, o lado da remessa é o do lote, lido do total, e
      a lista de remessas sai paginada.
