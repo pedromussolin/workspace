@@ -157,11 +157,9 @@ próprio). A TS-6115 (rodada que não relê o dia anterior) não entra neste pla
 
 ## Perguntas ao Pietro
 
-1. **Aprovação dos desenhos 04, 13-d43 e 30, com os itens "[minha decisão]"?** (a) aprovar como
-   estão; (b) aprovar com mudanças. Recomendo (a): todas as perguntas de negócio já foram respondidas
-   (D43 a D46).
-2. **Validação da D43 com o negócio:** (a) codar e subir para a sandbox já, e só a produção da P5 e da
-   P9 (o que o fechamento leva) espera o aceite; (b) esperar o aceite antes de codar. Recomendo (a).
-3. **O que precisa estar em produção até 15/12?** (a) B-R1, P2 a P5, e o resto na sandbox, subindo na
-   primeira release da próxima sprint; (b) também os totais (P14, P15, P17), se a DBA revisar até
-   14/12; (c) tudo, aceitando passar das horas. Recomendo (a), com (b) se a DBA responder a tempo.
+1. **Aprovação dos desenhos 04, 13-d43 e 30, com os itens "[minha decisão]"?** Em aberto: o Pietro
+   pediu antes um resumo dos três (09/12).
+2. **Validação da D43 com o negócio:** respondida em 09/12: codar já; o código não espera o aceite
+   (opção (a)).
+3. **O que entra até 15/12:** respondida em 09/12, "Queria que tudo entrasse nessa sprint" (opção (c)).
+   Com a aprovação, os agentes saem em paralelo pelas ondas acima, até 5 de cada vez.
