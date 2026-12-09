@@ -653,10 +653,26 @@ RabbitMQ.
    rejeitados vêm da `liquidacao_raw` pelas remessas. Os rejeitados mudam depois do fechamento, com o
    retorno da administradora. Ficam na hora, como hoje, sem a cadeia no lado dos ativos. O custo cresce
    com o tamanho das remessas e, no 80, com o do lote (TA9): o lote 1852820 tem 580.873 remessas, e o
-   lado da remessa lê todas elas **[H]**. Medir na réplica com um lote do 1901 (remessas de centenas de
-   milhares) e um do 80 (uma remessa por pagamento), no estudo antes do card 4 (seção 10). Decisão
-   com o número (Pietro, 08/12, 12a pergunta 4; D46): "meça primeiro e decida com o numero, mas
-   inclinado a b", ler o lado da remessa do total quando cada remessa alimentou só aquele lote.
+   lado da remessa lê todas elas. Decisão com o número (Pietro, 08/12, 12a pergunta 4; D46): "meça
+   primeiro e decida com o numero, mas inclinado a b", ler o lado da remessa do total quando cada
+   remessa alimentou só aquele lote.
+   - **Medido em 09/12 [C]** (réplica, ~14:30 UTC; pasta privada, `scripts/sql/20261209_d46_*.sql`,
+     pelo `consulta_replica.py`, `statement_timeout` de 60 s): no lote 1852820 do 80, só o primeiro
+     passo da L3, a lista de remessas (`remessas_do_lote`, `repository.py:934`, be154bb6a), passou de
+     60 s e foi cancelado. O plano é o bom: o índice do lote e uma busca por índice em
+     `liquidacao_processo` por pagamento. Uma amostra fria de 50 mil pagamentos do fim do lote levou
+     45,2 s (~0,9 ms por pagamento) e deu 50 mil remessas distintas: uma remessa por pagamento.
+   - **Estimativa [H]:** ~8 a 9 min só para a lista de remessas do lote inteiro, com o disco frio. Depois
+     dela, a L3 ainda faz os processos das remessas, os ativos com parcela e contrato e os rejeitados,
+     cada um com ~580 mil buscas: dezenas de minutos, contra os 120 s do BFF. Hoje a L3 de um lote
+     grande do 80 não termina.
+   - **[H] achado:** a rejeição da administradora apaga o pagamento (`comunicador_base.py:184`), e a
+     lista de remessas sai dos pagamentos que sobraram no lote. Numa remessa de um pagamento só, como no
+     80, a remessa rejeitada sai da lista, e a L3 não a conta nos rejeitados. Para validar: num lote do
+     80 com retorno de rejeição, comparar os processos `rejeitado` das remessas do retorno com o que a
+     L3 mostra. Se confirmar, vira proposta de card para a próxima sprint.
+   - O lote do 1901 (remessas de centenas de milhares) não foi medido: com uma remessa por pagamento
+     no 80, a decisão já sai do número acima.
 5. **Filtro de texto na L3:** a contagem com filtro varre o lote.
 6. **As tabelas principais crescem** (780 milhões de pagamentos, ~18 milhões por mês): índices maiores,
    manutenção e backup mais lentos. Particionar ou expurgar depende do DMS.
