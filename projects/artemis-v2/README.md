@@ -95,14 +95,15 @@ Todas as referências de código (`arquivo:linha`) apontam para estes commits:
 | 20 | [Impedir que lotes de liquidação vazios sigam na esteira](tasks/20-ts-5582-plan.md) | TS-5582 | Bug | dev-ae95329f82 | concluída |
 | 21 | [Limpar os lotes de liquidação vazios que já existem](tasks/21-ts-5596-plan.md) | TS-5596 | Tarefa | dev-ae95329f82 | concluída |
 | 22 | [Limpeza pós-deploy do fechamento de lotes de liquidação](tasks/22-ts-5612-plan.md) | TS-5612 | Tarefa | dev-ae95329f82 | concluída |
-| 23 | [Operar liquidação de Omnis e Lemans 2 sem o Atlas](tasks/23-ts-5620.md) | TS-5620 | Nova função | dev-ae95329f82 | a fazer |
-| 24 | [Fechar as parcelas restantes de contrato cancelado](tasks/24-ts-5748.md) | TS-5748 | Nova função | dev-ae95329f82 | em validação |
-| 25 | [Baixa automática de parcelas de valor zero](tasks/25-ts-5749.md) | TS-5749 | Nova função | dev-ae95329f82 | em validação |
+| 23 | [Operar liquidação de Omnis e Lemans 2 sem o Atlas](tasks/23-ts-5620.md) | TS-5620 | Nova função | dev-ae95329f82 | em andamento |
+| 24 | [Fechar as parcelas restantes de contrato cancelado](tasks/24-ts-5748.md) | TS-5748 | Nova função | dev-ae95329f82 | concluída |
+| 25 | [Baixa automática de parcelas de valor zero](tasks/25-ts-5749.md) | TS-5749 | Nova função | dev-ae95329f82 | concluída |
 | 26 | [Fechar linha de agrupamento antigo não mistura origens](tasks/26-close-stale-grouping-line-mixes-origins.md) | TS-5873 | Melhoria | dev-ae95329f82 | a fazer |
 | 27 | [Agendamentos por produto na aba Liquidação](tasks/27-product-schedules-settlement-tab.md) | — | Melhoria | dev-ae95329f82 | — |
-| 28 | [Zeradas: buscar só o que mudou desde a rodada anterior](tasks/28-zero-installments-window.md) | TS-6054 | HotFix | dev-ae95329f82 | — |
+| 28 | [Zeradas: buscar só o que mudou desde a rodada anterior](tasks/28-zero-installments-window.md) | TS-6054 | HotFix | dev-ae95329f82 | concluída |
 | 29 | [Contagem do fechamento de lote fake com OFFSET 0](tasks/29-fake-batch-closing-count-offset0.md) | — | Bug | dev-ae95329f82 | — |
 | 30 | [Lote do dia: o lote aberto ganha a data de chegada do pagamento](tasks/30-daily-open-batch-design.md) | — | Melhoria | dev-ae95329f82 | — |
+| 31 | [Zeradas: rodada agendada sem reler o dia anterior](tasks/31-zero-installments-window-no-reread.md) | TS-6115 | Melhoria | dev-ae95329f82 | a fazer |
 <!-- /ws:items -->
 
 ## Fases propostas

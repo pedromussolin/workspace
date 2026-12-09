@@ -9,7 +9,7 @@ reporter = "dev-ae95329f82"
 status = "todo"
 priority = "Medium"
 sprint = ""
-synced = 2026-11-30
+synced = 2026-12-09
 +++
 # 06 — Nome do CNAB na tela
 

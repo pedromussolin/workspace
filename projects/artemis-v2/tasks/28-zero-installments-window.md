@@ -6,6 +6,13 @@ assignee = "dev-ae95329f82"
 reporter = "dev-ae95329f82"
 repos = ["platform-cessao"]
 relates = ["TS-5749"]
+
+[tracker]
+status = "done"
+priority = "High"
+due = 2026-12-03
+sprint = ""
+synced = 2026-12-09
 +++
 # 28 — Zeradas: buscar só o que mudou desde a rodada anterior
 

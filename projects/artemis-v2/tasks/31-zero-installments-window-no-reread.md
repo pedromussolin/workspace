@@ -1,10 +1,18 @@
 +++
+card = "TS-6115"
 type = "improvement"
 epic = "TS-5278"
 assignee = "dev-ae95329f82"
 reporter = "dev-ae95329f82"
 repos = ["platform-cessao"]
 relates = ["TS-6098", "TS-6054"]
+
+[tracker]
+status = "todo"
+priority = "Medium"
+due = 2026-12-31
+sprint = ""
+synced = 2026-12-09
 +++
 # 31 — Zeradas: rodada agendada sem reler o dia anterior
 

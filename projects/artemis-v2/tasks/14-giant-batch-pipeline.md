@@ -12,7 +12,7 @@ status = "done"
 priority = "Medium"
 due = 2026-11-24
 sprint = "TETRIS - Sprint 16.6.41"
-synced = 2026-11-30
+synced = 2026-12-09
 +++
 # 14 — Esteira de baixa que não aguenta lote gigante
 
