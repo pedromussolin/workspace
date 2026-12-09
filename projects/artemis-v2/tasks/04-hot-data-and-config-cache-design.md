@@ -10,14 +10,16 @@ quando o Pietro trocou o gatilho por totais calculados depois do fechamento (dec
 
 Revisto em 08/12/2026 depois da revisão adversarial da 23a
 (`agents/review-20261208/totais-sem-gatilho-23a.md` da pasta privada do projeto; casos TA1 a TA16):
-três casos bloqueavam (TA1 a TA3), e as correções estão em 8.1, 8.3, 8.4 e 8.7; quatro perguntas
-ficaram com o Pietro (12a, 2 a 5), e o texto marca "pendente" onde depende delas.
+três casos bloqueavam (TA1 a TA3), e as correções estão em 8.1, 8.3, 8.4 e 8.7. Das quatro perguntas
+que ficaram com o Pietro (12a, 2 a 5), três foram respondidas na mesma noite e aplicadas em 09/12: a L1
+devolve até 20 remessas e o resto vem por rota paginada (2 (b)); o reenvio fecha o vigente antes (3
+(b)); as somas rodam na réplica, com a cerca de LSN (5 (b)). A 4 espera a medição (D46).
 
 Aguardando a aprovação do Pietro antes de qualquer código (mudança de arquitetura).
 Linhas de código valem para `platform-cessao` `origin/master` **0dea9145c** (07/12/2026), salvo
-quando indicado. [C] = conferido no código, na réplica ou no Datadog; [H] = hipótese, com o caminho
-para validar. "Minha escolha" marca o que não foi decidido pelo Pietro e pode ser trocado na
-revisão.
+quando indicado; o que foi conferido em 09/12 vale para **be154bb6a** e diz isso. [C] = conferido
+no código, na réplica ou no Datadog; [H] = hipótese, com o caminho para validar. "Minha escolha"
+marca o que não foi decidido pelo Pietro e pode ser trocado na revisão.
 
 ## 1. Intenção
 
@@ -55,9 +57,9 @@ revisão.
 1. As quatro listagens deixam de dar 504 e ficam abaixo de um teto de p95 que o Pietro define depois
    da medição de antes (seção 11). Esse é o critério de passar ou não de cada card (minha escolha).
 2. A soma e a contagem de um lote fechado custam o mesmo com um lote de 10 ou de 10 milhões de
-   pagamentos: a leitura depende do número de lotes da página. A lista de remessas do lote e
-   `lotes_da_remessa` da L1 ainda crescem com o lote (TA3): pendente (12a, pergunta 2). O lote aberto
-   fica proporcional ao tamanho, ~100 vezes mais barato que hoje (8.8).
+   pagamentos: a leitura depende do número de lotes da página. A L1 devolve a quantidade de remessas e
+   no máximo 20 delas, e a lista inteira sai por uma rota paginada (Pietro, 08/12, 12a pergunta 2 (b);
+   TA3). O lote aberto fica proporcional ao tamanho, ~100 vezes mais barato que hoje (8.8).
 3. O total mostrado é exatamente o que o lote leva (regra em 8.2):
    - lote fechado, pela regra completa, calculada depois do fechamento;
    - lote aberto, pela soma das linhas do próprio lote;
@@ -144,9 +146,11 @@ revisão.
   antes de `esteira_baixar` fechar o vigente (`:132`). Nessa janela, um lote `concluido` com vigente
   aberto (2.077 hoje, 920 nos últimos 6 meses) volta a ser o lote aberto da chave, e a entrada põe
   pagamentos nele por UPDATE em lote. O `liquidar_task` faz na ordem certa: fecha o vigente (`:71`) e
-  só então `to_pendente` (`:75`). A regra é pendente (12a, pergunta 3); a recomendação é o reenvio
-  fechar o vigente antes, como o `liquidar_task`. A marca de 8.4 em todo fechamento de vigente cobre
-  o total nos dois casos.
+  só então `to_pendente` (`:75`). **O reenvio passa a fechar o vigente antes**, como o `liquidar_task`
+  (Pietro, 08/12, 12a pergunta 3 (b): "Reprocessar/reenviar um lote não deveria ter impacto em
+  outros"): o lote reenviado leva o que tinha, e os pagamentos novos vão para um lote novo da chave. Só
+  o "reenviar pagamentos selecionados" mexe em dois lotes, por definição. A marca de 8.4 em todo
+  fechamento de vigente cobre o total.
 - **O que muda o lote aberto [C]:** a entrada, a exclusão da linha na tela "Fechar lotes"
   (`apagar_liquidacao_da_linha` e `_desfazer_liquidacao_sem_commit`, `refact.py:2424-2483`) e os
   caminhos acima. A tarefa não grava medidas de lote aberto (8.4), então não há o que apagar nele.
@@ -192,6 +196,14 @@ revisão.
 | Cache no BFF | Não alivia os workers nem as rotas da cessão chamadas por parceiros |
 
 ## 7. Decisões do Pietro
+
+**08/12/2026, fim da noite (12a, perguntas 2 a 5):**
+- 2 (b): a L1 devolve a quantidade de remessas e no máximo 20; o diálogo de CNAB lê por uma rota
+  paginada (8.1, 8.3; card 5).
+- 3 (b): o reenvio fecha o vigente antes. "Reprocessar/reenviar um lote não deveria ter impacto em
+  outros" (seção 5).
+- 4: "meça primeiro e decida com o numero, mas inclinado a b" (8.9; D46).
+- 5 (b): as somas na réplica, "usando aquele decorator" (8.4).
 
 **08/12/2026:**
 - Troca do gatilho pela opção (a): "Fiquei bastante preocupado quanto ao uso do trigger, me parece
@@ -247,9 +259,9 @@ pelo BFF.
 
 | Listagem | Rota | O que pesa hoje | O que passa a ler |
 |---|---|---|---|
-| L1 lotes reais | GET `/liquidacao/lotes/reais` → `get_lotes` (`repository.py:546-698`) | a página sai da tabela de lotes; para cada lote da página, um LATERAL lê todos os pagamentos e o processo de cada um, para a soma, a contagem e a lista de remessas (`proc_ids`); depois, uma busca por remessa para `lotes_da_remessa` (`_lotes_por_remessa`, `service.py:1513-1528`; `repository.py:797-885`) | soma e contagem do total gravado do lote fechado; sem total, soma e contagem na hora pelo índice do lote, como a L2 (8.8). A lista de remessas e `lotes_da_remessa`: pendente (12a, pergunta 2); a recomendação é a L1 devolver a quantidade de remessas e no máximo 20 delas, e o diálogo de CNAB ler a lista por uma rota paginada (TA3) |
+| L1 lotes reais | GET `/liquidacao/lotes/reais` → `get_lotes` (`repository.py:546-698`) | a página sai da tabela de lotes; para cada lote da página, um LATERAL lê todos os pagamentos e o processo de cada um, para a soma, a contagem e a lista de remessas (`proc_ids`); depois, uma busca por remessa para `lotes_da_remessa` (`_lotes_por_remessa`, `service.py:1513-1528`; `repository.py:797-885`) | soma e contagem do total gravado do lote fechado; sem total, soma e contagem na hora pelo índice do lote, como a L2 (8.8). Das remessas, a quantidade e no máximo 20 delas, com o `lotes_da_remessa` só dessas 20; o diálogo de CNAB lê a lista por uma rota paginada (Pietro, 08/12, 12a pergunta 2 (b); TA3; card 5) |
 | L2 lotes fake | GET `/liquidacao/fake-batches` → `listar_lotes_fake` (`refact.py:953`) | a soma dos lotes abertos com a cadeia do contrato apagado (`_lotes_abertos_da_listagem_de_lotes_fake`, `refact.py:822-918`): 50 s só no maior lote em 26/11 | a mesma soma pelo índice do lote, sem a cadeia (8.8); os avulsos ficam com a D43 |
-| L3 pagamentos de um lote | lote real: GET `/pagamentos/query` (`service.py:1715-1800`); lote fake: GET `/fake-batches/payments` | a lista de remessas do lote (`remessas_do_lote`, `repository.py:934-955`), passada à página e à contagem como `proc_id IN (…)` (`service.py:1728`, `:1744`; `repository.py:1160-1162`, `:1199`), a contagem com a cadeia (`get_pagamentos_query_paginated`, `:1102-1217`) e as métricas (`metricas_do_lote`, `:1356-1500`) | a contagem pelo total gravado. Com `lote_id`, a página e a contagem deixam de receber a lista de remessas: o filtro é redundante e, num lote do 80, é um IN de 580 mil valores (TA9; minha escolha). Os "ativos do lote" ficam como hoje: saem da mesma varredura do lado da remessa (`_ativos_do_lote_e_da_remessa`, `:1639`), e ler do total não economiza nada. O lado da remessa e os rejeitados: pendente (12a, pergunta 4), medir antes (8.9) |
+| L3 pagamentos de um lote | lote real: GET `/pagamentos/query` (`service.py:1715-1800`); lote fake: GET `/fake-batches/payments` | a lista de remessas do lote (`remessas_do_lote`, `repository.py:934-955`), passada à página e à contagem como `proc_id IN (…)` (`service.py:1728`, `:1744`; `repository.py:1160-1162`, `:1199`), a contagem com a cadeia (`get_pagamentos_query_paginated`, `:1102-1217`) e as métricas (`metricas_do_lote`, `:1356-1500`) | a contagem pelo total gravado. Com `lote_id`, a página e a contagem deixam de receber a lista de remessas: o filtro é redundante e, num lote do 80, é um IN de 580 mil valores (TA9; minha escolha). Os "ativos do lote" ficam como hoje: saem da mesma varredura do lado da remessa (`_ativos_do_lote_e_da_remessa`, `:1639`), e ler do total não economiza nada. O lado da remessa e os rejeitados: medir antes e decidir com o número, com o Pietro inclinado a ler do total (12a, pergunta 4; D46; 8.9) |
 | L4 lotes de cessão | GET `/cessao/query` (`cessao/api/cessao/viewers/cessao.py:306`) | fechados: o contrato buscado pelo `uuid` para cada um dos ~350 mil processos do dia (95 s a contagem); em aberto: um plano que percorre o índice inteiro de `cedente` (24 s) | o total gravado do lote de cessão fechado; a forma exata é **[H]** (8.3) |
 
 Na L1, a escolha dos lotes do fundo já usa só o primeiro pagamento do lote, com dois acessos por
@@ -296,9 +308,11 @@ No schema `totals` (Pietro, 07/12).
 
 - **Uma linha por lote fechado (minha escolha):**
   - chave: o id do lote;
-  - medidas: a quantidade e o valor pago dos pagamentos que cumprem a regra de 8.2, a lista de
-    remessas do lote (`proc_ids`, a mesma que a L1 devolve e que a L3 usa para o lado da remessa) e a
-    quantidade de remessas;
+  - medidas: a quantidade e o valor pago dos pagamentos que cumprem a regra de 8.2, a quantidade de
+    remessas do lote e as 20 primeiras delas (`proc_ids`, na ordem que a L1 usa hoje), que são as que
+    a L1 devolve (12a, pergunta 2 (b));
+  - se a D46 for (b): a marca de que cada remessa do lote alimentou só ele, para a L3 ler o lado da
+    remessa do total (8.9, item 4);
   - a quantidade e o valor pelo índice do lote, calculados junto, para a conferência comparar índice
     com índice (TA11, 8.7);
   - controle: o número de geração (8.4) e a hora do cálculo.
@@ -309,12 +323,17 @@ No schema `totals` (Pietro, 07/12).
   - a L1 mostra a soma do lote inteiro, e a escolha dos lotes do fundo já é barata (8.1; L1 como hoje,
     Pietro 07/12);
   - sem o fundo na chave, some o caso da chave com nulo da revisão de 08/12 (DB4).
-- **Tamanho (TA3):** a lista de remessas tem ~16 bytes por remessa. Nos produtos de uma remessa por
-  pagamento são ~37 MB por semana, perto de 2 GB por ano **[H]**. Um lote do 80 chega a 580.873
-  remessas (1852820, réplica, 08/12 [C]): de ~9,3 MB (`uuid[]`) a ~23 MB (texto) numa linha,
-  regravados no TOAST a cada cálculo, com o mesmo volume no WAL, na réplica e no DMS. Pendente (12a,
-  pergunta 2): com a opção recomendada, a linha guarda só a quantidade de remessas e no máximo 20
-  delas, e a lista sai por uma rota paginada.
+- **Tamanho (TA3):** a lista inteira teria ~16 bytes por remessa; um lote do 80 chega a 580.873
+  remessas (1852820, réplica, 08/12 [C]), de ~9,3 MB (`uuid[]`) a ~23 MB (texto) numa linha, regravados
+  no TOAST a cada cálculo, com o mesmo volume no WAL, na réplica e no DMS. Com a 12a pergunta 2 (b), a
+  linha guarda só a quantidade e as 20 primeiras: ~320 bytes de remessas, sem TOAST. A lista inteira sai
+  da rota paginada (8.1), lida na hora.
+- **A rota paginada das remessas do lote (card 5):** lê, com `@consulta_replica`, as remessas
+  distintas dos pagamentos do lote pelo índice do lote, sem a cadeia do cadastro, uma página por vez,
+  com o `lotes_da_remessa` só das remessas da página e a busca por remessa que o diálogo de CNAB já
+  tem. **[H]** custo: o `DISTINCT` passa pelo lote inteiro a cada página, ~580 mil entradas no 1852820,
+  com os pagamentos do lote fisicamente juntos (correlação 0,985, 8.8); medir no card, com o mesmo
+  lote.
 - **Ordem da lista:** a mesma de hoje; `array_agg(DISTINCT …)` devolve em ordem crescente.
 - **Sem chave estrangeira do `totals` para o `master` (TA15; minha escolha):** criar a chave pede
   `SHARE ROW EXCLUSIVE` na tabela de lotes (trava contra gravação), o banco passaria a checá-la a cada
@@ -367,26 +386,30 @@ soma (TA2, abaixo).
 - O pedido sai com `countdown` de ~60 s: numa rajada de exclusões, só o último pedido encontra a
   geração dele e calcula.
 - A tarefa sai no passo 1, sem somar, se a linha já tem geração maior que a do pedido.
-- Uma tarefa por lote de cada vez, com `pg_try_advisory_lock` pelo id do lote, no nível da sessão e
-  na mesma conexão das três transações abaixo (minha escolha: o Postgres solta a trava sozinho se a
-  conexão cair, sem prazo a ajustar, ao contrário de uma marca no Redis). Quem não pega a trava
-  sai; a tarefa que sair por geração mudada (passo 2 ou 3) pede de novo, com o mesmo atraso, para o
-  pedido descartado não se perder.
+- Uma tarefa por lote de cada vez, com `pg_try_advisory_lock` pelo id do lote, no nível da sessão, no
+  **primário**, numa conexão própria da tarefa (`db.engine.connect()`), aberta no começo e fechada no
+  fim; os passos 1 e 3 e a conferência da geração entre os blocos usam essa mesma conexão (minha
+  escolha: o Postgres solta a trava sozinho se a conexão cair, sem prazo a ajustar, ao contrário de
+  uma marca no Redis; e a sessão do ORM devolve a conexão ao pool a cada commit, então não segura a
+  trava de sessão). Quem não pega a trava sai; a tarefa que sair por geração mudada (passo 2 ou 3) pede
+  de novo, com o mesmo atraso, para o pedido descartado não se perder.
 - Uma falha ao pedir, depois do commit, fica em `try/except` com um ERROR, como no cache
   (`cessao/database/cache_configuracao.py:264-271`): a exceção do broker não pode chegar a quem chamou
   o commit (TA6). O lote fica sem total, a tela soma na hora, e a conferência noturna calcula.
 
 **A tarefa, em três transações curtas (TA2):**
-1. Lê a geração da linha, com commit. A linha já existe, criada pela marca do fechamento; na carga e
-   na conferência, a tarefa a cria com `INSERT … ON CONFLICT DO NOTHING` e commita antes de ler.
-   Nunca `DO UPDATE` aqui: ele seguraria a linha.
-2. Soma, só leitura, em blocos de ~50 mil pagamentos pelo `id` dentro do lote (TA8), com a regra
-   completa (cadeia do cadastro) e pelo índice do lote. Confere a geração entre os blocos e sai cedo
-   se ela mudou. Cada bloco com `statement_timeout` de 480 s, a convenção da cessão
-   (`refact.py:120`, `:632-634`), e o limite da tarefa pelo tamanho do lote. Loga um ERROR se a soma
-   completa e a pelo índice divergirem (8.2).
-3. `UPDATE … WHERE geracao = :lida`, com commit, e só se o lote está fechado pela definição acima: a
-   tarefa não grava medidas de lote aberto (TA4). Zero linhas quer dizer que a geração mudou: sai.
+1. **No primário:** lê a geração da linha, com commit. A linha já existe, criada pela marca do
+   fechamento; na carga e na conferência, a tarefa a cria com `INSERT … ON CONFLICT DO NOTHING` e
+   commita antes de ler. Nunca `DO UPDATE` aqui: ele seguraria a linha. Lê também o ponto do WAL
+   (`pg_current_wal_lsn()`), para a cerca abaixo.
+2. **Na réplica:** espera a cerca de LSN e soma, só leitura, em blocos de ~50 mil pagamentos pelo `id`
+   dentro do lote (TA8), com a regra completa (cadeia do cadastro) e pelo índice do lote. Confere a
+   geração no primário entre os blocos e sai cedo se ela mudou. Cada bloco com `statement_timeout` de
+   480 s, a convenção da cessão (`refact.py:120`, `:632-634`), e o limite da tarefa pelo tamanho do
+   lote. Loga um ERROR se a soma completa e a pelo índice divergirem (8.2).
+3. **No primário:** `UPDATE … WHERE geracao = :lida`, com commit, e só se o lote está fechado pela
+   definição acima: a tarefa não grava medidas de lote aberto (TA4). Zero linhas quer dizer que a
+   geração mudou: sai.
 
 Experimentos num Postgres 17.12 local, com dados sintéticos, da revisão de 08/12
 (`~/.cache/revisao23a-exp/`, fora do repo) [C]:
@@ -396,11 +419,28 @@ Experimentos num Postgres 17.12 local, com dados sintéticos, da revisão de 08/
 - **E2:** com o passo 1 comitado, o upsert da gravação levou 0,5 ms, e o UPDATE da tarefa gravou 0
   linhas porque a geração tinha mudado.
 
-**Onde a soma roda (TA10):** pendente (12a, pergunta 5). Recomendação: no primário para a tarefa do
-fechamento, com a carga em blocos e pausa, e revisitar com a DBA depois da medição na sandbox. Na
-réplica, só com uma cerca de LSN: depois de ler a geração, ler `pg_current_wal_lsn()` no primário e
-esperar, com prazo, `pg_last_wal_replay_lsn()` da réplica passar dele; sem isso, a soma sai sem uma
-exclusão já contada na geração lida e grava total errado.
+**Onde a soma roda (TA10): na réplica** (Pietro, 08/12, 12a pergunta 5 (b): "usando aquele
+decorator"). Vale para a tarefa do fechamento, a carga e a conferência (8.7).
+- **As telas já leem a réplica [C, be154bb6a]:** as rotas L1 a L3 têm `@consulta_replica`
+  (`cessao/api/liquidacao/viewer.py:1100` L2, `:1154` e `:1340` L3, `:1222` L1). A leitura do total
+  gravado vai junto: o total e os pagamentos saem da mesma réplica, com o mesmo atraso de hoje.
+- **A tarefa usa `leitura_na_replica()`** (`cessao/decorators.py:72`) só no passo 2. O bloco manda a
+  sessão inteira para a réplica (`SessaoComReplica.get_bind`, `cessao/extensions.py:59-61`), e o
+  próprio decorator avisa: nada de gravação nem de advisory lock dentro dele. Por isso a trava, a
+  geração e o UPDATE ficam na conexão própria do primário (acima), fora do bloco. Ao fim de cada bloco,
+  `db.session.rollback()` encerra a transação da réplica, como já faz a baixa das parcelas zeradas
+  (`cessao/api/liquidacao/parcelas_zeradas.py:393-402`).
+- **A cerca de LSN:** antes de somar, a tarefa espera, com prazo, que `pg_last_wal_replay_lsn()` da
+  réplica passe do ponto lido no passo 1. Sem ela, uma exclusão já contada na geração lida, mas ainda
+  não aplicada na réplica, entraria na soma, e o passo 3 gravaria um total errado com a geração certa.
+  - Prazo esgotado (réplica atrasada): a tarefa sai sem somar e pede de novo, com o mesmo atraso; a
+    tela continua somando na hora [minha decisão].
+  - Sem réplica configurada (sandbox ou local, `_replica_liberada`, `cessao/extensions.py:44-49`), o
+    bloco lê do primário, onde `pg_last_wal_replay_lsn()` devolve nulo: a cerca é pulada.
+- **Consulta cancelada pela réplica:** a recuperação da réplica pode cancelar uma consulta longa que
+  conflita com ela (`max_standby_streaming_delay`). Os blocos de ~50 mil ficam curtos também por isso;
+  um bloco cancelado faz a tarefa sair e pedir de novo. **[H]** com que frequência: perguntar à DBA
+  (seção 12) e medir na sandbox, se ela tiver réplica.
 
 **Custo [H] (TA8):** a soma completa faz quatro buscas por índice por pagamento (parcela, contrato,
 processo do contrato e o processo da liquidação, para a lista de remessas; plano do lote 1852820 da
@@ -497,7 +537,8 @@ RabbitMQ.
 
 - **Carga inicial:** a mesma tarefa de 8.4, por comando da cessão, nunca por migration. Calcula os
   lotes fechados (definição de 8.4) dos últimos 6 meses, do mais novo para o mais velho (T-R13), em
-  blocos com pausa, de madrugada, um lote por transação. Onde a soma roda: pendente (12a, pergunta 5).
+  blocos com pausa, de madrugada, um lote por transação. A soma roda na réplica, com a cerca de LSN, e
+  a gravação no primário, como na tarefa (8.4). De madrugada mesmo assim: a réplica serve as telas.
   - Idempotente: recalcular um lote só regrava a linha dele, e o número de geração protege da corrida
     com a invalidação. Não precisa de foto do banco.
   - Pode começar com a leitura ligada: lote sem total soma na hora.
@@ -515,7 +556,11 @@ RabbitMQ.
      índice com índice. Assim pega qualquer mudança de pagamento fora do listener (SQL à mão, script,
      migration, pod velho no deploy) e não acusa toda noite se a hipótese de 8.2 cair, porque não
      compara regras diferentes. Diferença: um ERROR por lote, com o lote e as duas somas no `extra`, e
-     o recálculo. **[H]** custo: ~18 milhões de pagamentos em 30 dias a ~6,6 µs, perto de 2 min.
+     o pedido de recálculo. **[H]** custo: ~18 milhões de pagamentos em 30 dias a ~6,6 µs, perto de 2
+     min.
+     - Roda na réplica, e cada consulta lê a linha gravada e a recontagem juntas, na mesma foto do
+       banco: assim dispensa a cerca de LSN (uma exclusão pelo ORM e a marca do total chegam juntas,
+       na mesma transação) e não acusa diferença só por atraso da réplica [minha decisão].
 
   Um INFO por execução com as contagens. A divergência entre a regra completa e o índice continua
   sendo o ERROR da tarefa a cada cálculo (8.2), uma vez por lote.
@@ -525,12 +570,12 @@ RabbitMQ.
 - **Leitura:**
   - cada função de repositório lê o total gravado quando o interruptor da listagem está ligado e o
     lote tem total;
-  - sem total, a soma e a contagem na hora pelo índice do lote (a lista de remessas, como em 8.1);
-    fora do horizonte, a consulta de hoje;
+  - sem total, a soma e a contagem na hora pelo índice do lote (as remessas, como em 8.1); fora do
+    horizonte, a consulta de hoje;
   - a guarda de 8.4 (schema, tabela e permissão) vale também aqui: sem permissão, a leitura trata
     como desligado, em vez de derrubar a listagem na réplica (TA6);
-  - a rota devolve a mesma resposta, e BFF e front não mudam, salvo a lista de remessas da L1, que
-    depende da pergunta 2 da 12a.
+  - a rota devolve a mesma resposta, e BFF e front não mudam, salvo as remessas da L1: a quantidade e
+    no máximo 20, com a rota paginada para o diálogo de CNAB (12a, pergunta 2 (b); card 5).
 - **Interruptor:** um por listagem com total gravado, na tabela do `totals` (Pietro, 25/11).
   - O motivo de não usar variável de ambiente mudou: antes era o gatilho, que não enxerga a
     aplicação; agora é ligar e desligar sem deploy nem reinício.
@@ -609,9 +654,9 @@ RabbitMQ.
    retorno da administradora. Ficam na hora, como hoje, sem a cadeia no lado dos ativos. O custo cresce
    com o tamanho das remessas e, no 80, com o do lote (TA9): o lote 1852820 tem 580.873 remessas, e o
    lado da remessa lê todas elas **[H]**. Medir na réplica com um lote do 1901 (remessas de centenas de
-   milhares) e um do 80 (uma remessa por pagamento), no estudo antes do card 4 (seção 10). Pendente
-   (12a, pergunta 4): a recomendação é decidir com o número, com inclinação para ler o lado da remessa
-   do total quando cada remessa alimentou só aquele lote.
+   milhares) e um do 80 (uma remessa por pagamento), no estudo antes do card 4 (seção 10). Decisão
+   com o número (Pietro, 08/12, 12a pergunta 4; D46): "meça primeiro e decida com o numero, mas
+   inclinado a b", ler o lado da remessa do total quando cada remessa alimentou só aquele lote.
 5. **Filtro de texto na L3:** a contagem com filtro varre o lote.
 6. **As tabelas principais crescem** (780 milhões de pagamentos, ~18 milhões por mês): índices maiores,
    manutenção e backup mais lentos. Particionar ou expurgar depende do DMS.
@@ -701,8 +746,9 @@ Quebra da TS-5733, para o `task-shaping` e a gravação pelo `/card` com aprova�
    contrato e processo do contrato (8.8), com teste de integração. Sem migration nem tabela nova.
    Cessão. Se sustenta sozinho: o pagamento de contrato apagado em lote é zero desde 24/11, em lote
    aberto ou fechado (8.2).
-2. **Estudo antes do card 4 (TA13):** a medição do lado da remessa da L3 na réplica (8.9, item 4) e
-   as respostas às perguntas 2 e 4 da 12a, com o número na mão. Sem código.
+2. **Estudo antes do card 4 (TA13):** a medição do lado da remessa da L3 na réplica (8.9, item 4) e a
+   decisão da D46 (12a, pergunta 4) com o número na mão. Sem código. A pergunta 2 já foi respondida
+   (b).
 3. **Base dos totais e marca no fechamento:**
    - schema `totals` com o GRANT ao usuário da aplicação na mesma migration (TA6), tabela de
      interruptores e a tabela de totais dos lotes de liquidação;
@@ -712,8 +758,11 @@ Quebra da TS-5733, para o `task-shaping` e a gravação pelo `/card` com aprova�
    - decorator e listener de invalidação, com a guarda de permissão, a ordem dos upserts e o
      `after_rollback` (8.4);
    - a marca em todo fechamento de vigente e o pedido com a geração (8.4);
-   - tarefa de cálculo em três transações e blocos, com a rota na cessão e a fila no
-     `CELERY_WORKER_QUEUES` de um deployment (8.4);
+   - o "reenviar lote" fechando o vigente antes do `to_pendente` (`reenviar_lote_liquidacao_task`,
+     `tasks/liquidacao_lote.py:87-108`; 12a pergunta 3 (b)), porque toca o mesmo fechamento antes do
+     envio (minha escolha);
+   - tarefa de cálculo em três transações e blocos, com a soma na réplica e a cerca de LSN (8.4), a
+     rota na cessão e a fila no `CELERY_WORKER_QUEUES` de um deployment (8.4);
    - conferência noturna com teto e o monitor (8.7), documentação, revisão da DBA.
 
    Cessão e argocd. A tabela e a marca entram aqui, e não no card seguinte, para o listener e a
@@ -722,12 +771,12 @@ Quebra da TS-5733, para o `task-shaping` e a gravação pelo `/card` com aprova�
    - a invalidação nos caminhos da seção 5, com teste de integração de cada um e o teste da rajada
      (8.5);
    - a carga inicial;
-   - a leitura na L1 (soma e contagem; remessas conforme a pergunta 2 da 12a) e na L3 (contagem, sem a
-     lista de remessas na página; lado da remessa conforme a pergunta 4).
+   - a leitura na L1 (soma, contagem e as remessas do card 5) e na L3 (contagem, sem a lista de
+     remessas na página; lado da remessa conforme a D46).
 
    Cessão.
-5. **Remessas do lote paginadas**, só se a resposta à pergunta 2 da 12a for a recomendada: a L1 com a
-   quantidade e até 20 remessas, a rota paginada e o diálogo de CNAB lendo dela. Cessão, BFF e front.
+5. **Remessas do lote paginadas** (12a, pergunta 2 (b)): a L1 com a quantidade e até 20 remessas, a
+   rota paginada (8.3) e o diálogo de CNAB lendo dela. Cessão, BFF e front.
 6. **Totais dos lotes de cessão (L4):** começa pelo levantamento dos caminhos que o listener em
    `Contrato` não vê (8.4, TA12), como estudo com decisão de seguir; depois a tabela, a invalidação em
    `Contrato`, a carga e a leitura na L4, com os mesmos números de hoje. Cessão.
@@ -737,8 +786,8 @@ Quebra da TS-5733, para o `task-shaping` e a gravação pelo `/card` com aprova�
    Azure. Cessão, BFF e front.
 
 Ordem: 1 primeiro, porque a L2 é a pior e não depende de nada; o estudo (2) antes do 4, porque sem
-ele o card 4 não passa no teto de p95 do objetivo 1 para o 80; 3 antes de 4 e 6; 5 junto com o 4,
-se existir; 4 antes de 6; 7 e 8 não dependem do resto.
+ele o card 4 não passa no teto de p95 do objetivo 1 para o 80; 3 antes de 4 e 6; 5 junto com o 4;
+4 antes de 6; 7 e 8 não dependem do resto.
 
 **Fora da TS-5733:**
 - A lista de pagamentos da linha do lote aberto (B-R1): card de bug próprio (Pietro, 07/12).
@@ -763,8 +812,8 @@ Saíram desta lista:
   ([evidência](../evidence/totals-without-trigger-replica-2026-12-08.md)). No Datadog: p95 e erros por
   rota da cessão (8.1) em 7 dias, e os 504 das mesmas telas no BFF, refeitos antes de cada card.
 - **Na sandbox, antes de produção:**
-  - o tempo da tarefa de cálculo num lote grande, por bloco e no total, e a leitura de disco no banco
-    onde ela roda (12a, pergunta 5);
+  - o tempo da tarefa de cálculo num lote grande, por bloco e no total, a espera da cerca de LSN e os
+    blocos cancelados pela recuperação da réplica (8.4), se a sandbox tiver réplica;
   - o tempo dos caminhos de 5 com o listener, contra sem ele: a rejeição da administradora, o
     "reenviar" e o apagamento legado;
   - quantas somas completas uma rajada de exclusões no mesmo lote dispara (TA1);
@@ -778,9 +827,8 @@ Saíram desta lista:
 ## 12. A conferir com a DBA
 
 - A revisão das tabelas do `totals` e dos índices delas. A de totais é pequena e muito atualizada:
-  `fillfactor` para atualização HOT (na mesma página, sem mexer nos índices), autovacuum próprio, e o
-  TOAST da lista de remessas, de 9 a 23 MB por linha nos lotes do 80, regravados a cada cálculo, se a
-  pergunta 2 da 12a mantiver a lista inteira (8.3).
+  `fillfactor` para atualização HOT (na mesma página, sem mexer nos índices) e autovacuum próprio. Sem
+  TOAST: a linha guarda só as 20 primeiras remessas (12a, pergunta 2 (b); 8.3).
 - A regra de seleção do DMS: se pega qualquer schema, pedir ao time de dados para excluir o `totals`;
   se recusarem, deixar ir para o lake e avisá-los (decisão do Pietro, 25/11). Existe uma publicação
   `FOR ALL TABLES` ou um conjunto do pglogical, e o mapeamento do DMS é por curinga de schema? (DB7)
@@ -794,11 +842,13 @@ Saíram desta lista:
   correlação 0,985 (pagamentos do mesmo lote fisicamente juntos). Fixar o `n_distinct` da coluna à mão
   ou subir o alvo de estatística? Pode ser a causa de planos ruins de hoje, como a troca de plano no
   fechamento sem origem do 1043 a partir de 100 lotes.
-- **Onde a soma da tarefa roda (12a, pergunta 5):** no primário, há orçamento de leitura de disco para
-  20 a 27 h de leitura aleatória na carga, em madrugadas, e para minutos por fechamento do 80? Que jobs
-  noturnos competem, e qual a janela? Na réplica, `hot_standby_feedback` está ligado, qual o
-  `max_standby_streaming_delay` e o atraso típico?
-- Limite da tarefa: um comando de 7 a 15 min no primário é aceitável, ou só em blocos (8.4)?
+- **A soma na réplica (12a, pergunta 5 (b); 8.4):** a réplica aguenta 20 a 27 h de leitura aleatória
+  na carga, em madrugadas, e minutos por fechamento do 80, junto com as telas que já lê? Que jobs
+  noturnos competem, e qual a janela? O `hot_standby_feedback` está ligado (consultas longas na réplica
+  seguram a limpeza no primário)? Qual o `max_standby_streaming_delay` e o atraso típico da réplica,
+  para o prazo da cerca de LSN?
+- Limite da tarefa: blocos de ~50 mil com `statement_timeout` de 480 s na réplica bastam, ou blocos
+  menores (8.4)?
 - Remoção: `DROP SCHEMA totals` com `lock_timeout` curto e repetição, depois do deploy sem o listener
   (8.7, TA7).
 - O índice `(liquidacao_lote_id) INCLUDE (valor_pago)`, no lugar do índice do lote de hoje ou ao lado
@@ -829,10 +879,11 @@ Saíram desta lista:
      soma dos contratos daquele fundo (A = R$ 100, B = R$ 50).
    - Os lotes fechados (`get_lotes_paginated`, `:144`) já somam por fundo e não mudam.
 
-Da revisão de 08/12 (TA3, TA5, TA9 e TA10):
+Da revisão de 08/12 (TA3, TA5, TA9 e TA10). Respostas do Pietro na noite de 08/12: 2 (b), 3 (b) e 5
+(b), aplicadas em 09/12; a 4 espera a medição (D46).
 
-2. **L1 e as remessas dos lotes grandes (TA3).** Hoje a L1 devolve todas as remessas de cada lote, e o
-   diálogo de CNAB as lista e busca. No 80, são centenas de milhares por lote (580.873 no 1852820).
+2. ~~**L1 e as remessas dos lotes grandes (TA3).**~~ Hoje a L1 devolve todas as remessas de cada lote,
+   e o diálogo de CNAB as lista e busca. No 80, são centenas de milhares por lote (580.873 no 1852820).
    - (a) Manter a lista inteira: a L1 continua crescendo com o lote, e o objetivo 2 sai.
    - (b) A L1 devolve a quantidade de remessas e no máximo 20 delas, e o diálogo lê as remessas por uma
      rota paginada. Muda cessão, BFF e front (card 5 da seção 10).
@@ -840,24 +891,30 @@ Da revisão de 08/12 (TA3, TA5, TA9 e TA10):
      da resposta (até 23 MB por lote).
    - **Recomendo (b):** é a única que deixa a L1 independente do tamanho, e o front já pagina essa
      lista na tela.
-3. **Reenviar um lote concluído deixa entrar pagamento novo nele até o envio? (TA5)** Hoje deixa, pela
-   janela entre o `to_pendente` e o fechamento do vigente (seção 5).
+   - **Resposta (Pietro, 08/12): (b).** Card 5 da seção 10.
+3. ~~**Reenviar um lote concluído deixa entrar pagamento novo nele até o envio? (TA5)**~~ Hoje deixa,
+   pela janela entre o `to_pendente` e o fechamento do vigente (seção 5).
    - (a) Sim, como hoje.
    - (b) Não: o reenvio fecha o vigente antes, como o `liquidar_task` já faz.
    - **Recomendo (b):** o lote reenviado leva o que tinha, e os pagamentos novos vão para um lote novo
      da chave. Nos dois casos, a marca de 8.4 mantém o total certo.
-4. **L3 dos lotes do 80 (TA9).**
+   - **Resposta (Pietro, 08/12): (b).** "Reprocessar/reenviar um lote não deveria ter impacto em
+     outros." Vai no card 3 da seção 10.
+4. **L3 dos lotes do 80 (TA9).** Em aberto (D46).
    - (a) Aceitar que as métricas da remessa e dos rejeitados crescem com o lote.
    - (b) Quando cada remessa alimentou só aquele lote, o lado da remessa é o do lote, lido do total, e
      a lista de remessas sai paginada.
    - **Recomendo medir antes (card 2 da seção 10) e decidir com o número**, com inclinação para (b).
-5. **Onde a soma da tarefa roda (TA10), arquitetura.**
+   - **Resposta (Pietro, 08/12):** "meça primeiro e decida com o numero, mas inclinado a b".
+5. ~~**Onde a soma da tarefa roda (TA10), arquitetura.**~~
    - (a) No primário: simples e consistente; custa minutos por fechamento do 80 e a carga de
      madrugada.
    - (b) Na réplica, com cerca de LSN (8.4): tira a carga do primário; mais código, e consultas longas
      podem ser canceladas pela recuperação da réplica.
    - **Recomendo (a)** para a tarefa do fechamento, com a carga em blocos com pausa, e revisitar com a
      DBA depois da medição na sandbox.
+   - **Resposta (Pietro, 08/12): (b),** "usando aquele decorator": `leitura_na_replica()` só na soma,
+     com a cerca de LSN; a trava e a gravação no primário (8.4).
 
 ## 13. O que fica com quem constrói
 

@@ -174,8 +174,9 @@ envia; troca de configuração que deixa lote aberto sem dono.
    isso deveria servir para a listagem").
 3. **Tela, com a marcação:** um campo de data, no máximo 3 meses para trás; o fechamento leva os
    avulsos aptos da chave desde essa data. A opção "estoque todo" não existe (Pietro, 08/12, pergunta
-   16: "O teto poderia ser 3 meses ... Limitarmos inclusive o input de data"). Em que lote do dia vão
-   esses avulsos é a pergunta 1 da tarefa 30.
+   16: "O teto poderia ser 3 meses ... Limitarmos inclusive o input de data"). Esses avulsos vão num
+   lote por dia de chegada, por padrão, com a opção de juntá-los no lote da linha (Pietro, 08/12,
+   pergunta 30 (b); fluxo na tarefa 30, 4.10).
    - **[C]** Pelo estoque por mês de criação (réplica, 07/12), de setembro a dezembro há no máximo
      ~20,3 mil avulsos somando todos os produtos (set 15.914, out 1.987, nov 2.387, dez 59). O maior
      lote possível fica abaixo do maior lote aberto já visto (73.559). O G1 da revisão (o 1802 inteiro,
@@ -327,9 +328,18 @@ envia; troca de configuração que deixa lote aberto sem dono.
   `cessao/api/liquidacao/validator.py:47-71`) e no `mover_lote`
   (`cessao/tasks/liquidacao_lote.py:111-120`): se o lote aberto do vigente travado ficou sem pagamento,
   o vigente é fechado e o lote sai, com o mesmo tratamento do SQL de 02/12.
-- **Como o lote sai [minha decisão, a confirmar, seção 8]:** pelo estado `descartado` da D26 (10/11),
-  e não por `DELETE`. Por quê: a D26 recusou a exclusão para guardar o rastro e para o retorno tardio
-  da administradora achar o lote; o `descartado` some da operação do mesmo jeito.
+- **Como o lote sai: `descartado`** (Pietro, 08/12, D45 (a)), o estado final da D26 (10/11), e não
+  `DELETE`. Por quê: a D26 recusou a exclusão para guardar o rastro e para o retorno tardio da
+  administradora achar o lote; o `descartado` some da operação do mesmo jeito.
+  - Já está na `master` da cessão (TS-5582; be154bb6a, 08/12) [C]: o estado
+    (`LIQUIDACAO_ESTADO_DESCARTADO`, `cessao/constants.py:113`), a regra (`pode_descartar`,
+    `cessao/api/liquidacao/lote_vazio.py:228`) e a função que descarta com log no lote e baixa o
+    saldo comprometido (`descartar_lote_sem_pagamento`, `:260`, com `commit=False` para a mesma
+    transação).
+  - A ordem importa: `pode_descartar` recusa o lote que ainda tem vigente aberto
+    (`situacao_do_lote`, `:218-225`), então o vigente fecha antes, na mesma transação.
+  - Cada caminho ganha uma origem própria em `OrigemDescarteLoteLiquidacao` (`:39-44`): a exclusão pela
+    tela, o apagamento legado e o `mover_lote`.
 - Vale só daqui para a frente: os vazios que já existem ficam (pergunta 22). A rodada por horário já os
   ignora (5.2.8).
 - O apagamento de contrato não muda (pergunta 20).
@@ -392,6 +402,8 @@ ordem acima.
 - **08/12:** 4.2 (contagem na hora, sem visão guardada); 4.4 (conferência diária desde 24/11 21:46
   UTC); 6 (alertas internos); 15 (c); 16 (teto de 3 meses); 17 (a); 18; 19; 20; 21 (a); 22.
 - **08/12, noite:** padrão do dia no lugar de 7 dias; lote do dia; 24 (a); 25 (a); tudo nesta sprint.
+- **08/12, fim da noite:** D45 (a), `descartado`; 30 (b), a marcação gera um lote por dia; 31, cada
+  dia no seu fechamento.
 
 ## 8. Abertos
 
@@ -411,7 +423,6 @@ ordem acima.
     se o `/aditamento` ainda é oferecido; se o arquivo de renegociação fecha sozinho no 1505 e no 1637;
     as 27.399 chaves de recompra do 1109; o que o dev do 1802 viu; se a renegociação interna antiga
     está encerrada.
-- **Lote vazio: `descartado` ou `DELETE`** (5.7), pela D26.
 - **Retardatário de remessa:** o alerta avisa; o que fazer com ele é do negócio, já que não pode ir
   para outro lote.
 - **Validação da D43 com o negócio,** que muda a D42.

@@ -1,8 +1,11 @@
 # Lote do dia: o lote aberto ganha a data de chegada do pagamento
 
 Status: desenho de 08/12/2026, a partir das decisões do Pietro na mesma noite (perguntas 24 e 25).
-Entra nesta sprint, com a D43 e a TS-5733 ("Tudo que estamos fazendo aqui vai entrar nessa semana e
-nessa sprint"). Código citado contra a cessão `origin/master` **0dea9145c** (07/12). [C] = conferido
+Revisto em 09/12 com as respostas do fim da noite de 08/12: cada dia tem o seu fechamento (pergunta
+31), a marcação gera um lote por dia (pergunta 30 (b), seção 4.10) e a chave do arquivo de
+renegociação não se divide por dia (4.2). Entra nesta sprint, com a D43 e a TS-5733 ("Tudo que estamos
+fazendo aqui vai entrar nessa semana e nessa sprint"). Código citado contra a cessão `origin/master`
+**0dea9145c** (07/12); o que foi conferido em 09/12 vale para **be154bb6a** e diz isso. [C] = conferido
 no código, na réplica ou no Datadog; [H] = hipótese, com o caminho para validar; "[minha decisão]"
 marca o que o Pietro não decidiu e pode trocar na revisão. Termos como na D43
 ([13-d43](13-d43-retry-and-reconciliation-design.md)): avulso, avulso apto, vigente, conferência dos
@@ -31,10 +34,15 @@ O que melhora:
    daquele dia já fechou, abre outro lote do mesmo dia, como a chave já faz hoje quando o lote dela saiu
    de `pendente` (`_apontar_vigente_para_lote_novo`, `refact.py:1883`).
 3. **Um lote por dia em todos os gatilhos** (manual, agendado e automático por chave), **menos o
-   `por_remessa`,** onde a remessa é o lote (Pietro, 07/12, pergunta 5 (a); 08/12, pergunta 25 (a)).
-4. **Fechar a chave fecha todos os dias abertos dela,** cada um no seu lote (pergunta 25 (a)).
+   `por_remessa`,** onde a remessa é o lote (Pietro, 07/12, pergunta 5 (a); 08/12, pergunta 25 (a)),
+   **e a chave própria do arquivo de renegociação** (4.2).
+4. **Cada dia tem o seu fechamento** (Pietro, 08/12, pergunta 31: "Não né, segue aquela mesma lógica,
+   cada dia tem que ter seu fechamento"). Fechar a linha de um dia fecha só aquele dia; a rodada do
+   agendado fecha cada dia aberto da chave num fechamento próprio. Corrige a leitura de 08/12 da 25 (a),
+   "fechar a chave fecha todos os dias dela".
 5. **Cada lote do dia leva os avulsos aptos do seu dia.** É o "só aquele dia" do padrão. A marcação da
-   tela continua aceitando uma data de até 3 meses para trás (pergunta 16; D43, 5.2).
+   tela continua aceitando uma data de até 3 meses para trás (pergunta 16; D43, 5.2), e gera um lote
+   por dia de chegada, com a opção de juntar tudo no lote da linha (pergunta 30 (b); 4.10).
 
 ## 3. Como funciona hoje [C]
 
@@ -86,7 +94,23 @@ O que melhora:
 ### 4.2 A chave do vigente com o dia
 
 - **Coluna nova `dia date NULL`** em `liquidacao_lote_vigente`, nula nas chaves `proc:` (o
-  `por_remessa` não muda) e nas ~37 mil linhas de hoje.
+  `por_remessa` não muda), na chave do arquivo de renegociação (abaixo) e nas ~37 mil linhas de hoje.
+- **A chave do arquivo de renegociação não se divide por dia** (09/12, a partir da resposta à D44 de
+  08/12). Hoje cada arquivo CNAB 500 de renegociação já cai numa chave e num lote próprios: a origem do
+  pagamento leva a data e a hora do arquivo (`Reneg-PagPmt-<data-hora>`,
+  `cessao/parsers/cnab500/renegociacao.py:66`, be154bb6a) [C]. A administradora exige no lote todos os
+  pagamentos do `proc_id` do arquivo, e um arquivo que cruzasse a meia-noite viraria dois lotes
+  `errado` (relatório de negócio de 08/12, pasta privada,
+  `agents/review-20261208/negocio-renegociacao-recompra-aditamento.md`, 4.2). Essa chave fica com `dia`
+  nulo, como a `proc:`, e o fluxo não muda, qualquer que seja a resposta da D44.
+  - Como a entrada reconhece a chave: pelo prefixo `Reneg-PagPmt-` da origem [minha decisão: é o que
+    já separa a chave hoje e não pede consulta]. A outra forma, `existe_renegociacao_por_proc_ids`
+    (`cessao/database/models.py:4863`, be154bb6a), consulta o contrato pelo `proc_id` a cada entrada.
+  - **O que sobra:** no `por_chave_sem_origem` (hoje só o 1043) a origem não entra na chave, e os
+    pagamentos do arquivo já caem no lote comum da chave [C]; com o lote do dia, eles ganham o dia como
+    os outros, e um arquivo que cruzasse a meia-noite se dividiria. É o caso da primeira trava da D44
+    (chave pelo `proc_id` em qualquer agrupamento) e fica com ela. Nenhuma das 22 remessas de arquivo de
+    3 dias cruzou a meia-noite (seção 5).
 - **Dois índices únicos parciais no lugar da restrição atual** (`models.py:7108-7115`):
   - a chave sem dia: `(produto_id, fundo_id, originador_id, origem_pagamento) WHERE dia IS NULL`, a regra
     de hoje para as linhas de hoje e as `proc:`;
@@ -107,8 +131,9 @@ O que melhora:
   - o recuo que escapar vai para a nova tentativa da D43 (5.1).
 - **As linhas de hoje ficam com `dia` nulo e não são tocadas** (Pietro, 08/12, pergunta 22): os 27.399
   vigentes de lote vazio do 1109 e os 2.077 que apontam para lote `concluido`. O lote aberto de hoje com
-  pagamento (`dia` nulo) fecha no próximo fechamento da chave, porque `close_open_accumulating_batches`
-  não filtra o dia (4.5); a rodada do agendado ignora lote vazio e lote fora de `pendente` (D43, 5.2.8).
+  pagamento (`dia` nulo) é uma linha própria, sem data na chave (4.6): fecha pela tela, na sua linha, ou
+  na rodada do agendado, num fechamento próprio (4.5); a rodada ignora lote vazio e lote fora de
+  `pendente` (D43, 5.2.8).
 - **Nenhum `UPDATE` preenche `dia` nas linhas antigas** [minha decisão]: um lote de antes da virada pode
   ter pagamentos de vários dias, e dar a ele um dia mentiria na listagem.
 
@@ -116,8 +141,8 @@ O que melhora:
 
 - `ChaveDoLoteAberto` (`refact.py:402`) ganha `dia` (nulo no `por_remessa`).
 - `chaves_da_liquidacao_para_lote_aberto` acrescenta o dia de Brasília de cada pagamento às colunas
-  distintas (fora do `por_remessa`). [H] Os pagamentos de uma liquidação são gravados juntos
-  (`cessao/dataclass.py:153`), então na prática é um dia por liquidação; o código não depende disso.
+  distintas (fora do `por_remessa` e da chave do arquivo de renegociação, 4.2). [H] Os pagamentos de
+  uma liquidação são gravados juntos (`cessao/dataclass.py:153`), então na prática é um dia por liquidação; o código não depende disso.
 - `_filtro_da_chave_do_lote_aberto` (`:1757`) passa a filtrar o dia (`dia = :dia`, ou `dia IS NULL`
   quando a chave não tem dia). Isso alcança todos os que o usam: a trava (`travar_vigente_aberto`), o
   apontamento (`_apontar_vigente_para_lote_novo`) e o UPDATE dos pagamentos.
@@ -144,38 +169,53 @@ O que melhora:
     `MultipleResultsFound`, e cada entrada viraria recuo.
   - **Desligado:** a chave vai com `dia` nulo, e tudo funciona como hoje.
   - **Ligado e depois desligado de novo:** as entradas voltam ao vigente nulo da chave, e os vigentes com
-    dia que ficaram abertos fecham no próximo fechamento da chave (4.5).
+    dia que ficaram abertos continuam como linhas do seu dia e fecham cada um no seu fechamento (4.5).
 - **Ordem:** migration, depois o código com o interruptor desligado, depois ligar.
 
 ### 4.5 O fechamento
 
-- **Fechar a linha fecha todos os dias dela** (regra 2.4). Já é o comportamento de
-  `close_open_accumulating_batches` (`:2485`): o UPDATE não filtra o dia e fecha todos os vigentes
-  abertos da linha [C], inclusive o de `dia` nulo da virada. O vigente que aponta para lote fora de
-  `pendente` não volta para registro nem envio, como a D43 trata os 2.077 que apontam para lote concluído
-  (5.2.8).
-- **Os avulsos, por dia** (regra 2.5), no lugar de "todos os avulsos no primeiro lote" (`:4074-4125`):
-  - para cada dia fechado, os avulsos aptos da linha com `data_criacao` naquele dia vão para o lote
-    daquele dia, ou para um lote novo do dia se o dele não está `pendente`;
-  - o avulso de um dia sem lote aberto não entra no fechamento pelo padrão. Ele chega ao lote do seu dia
-    pela conferência de hora em hora da D43 (5.3.5), e o fechamento seguinte da chave o leva.
-- **Com a marcação** (data de até 3 meses): o destino dos avulsos de dias anteriores é a pergunta 1 da
-  seção 7.
-- **Diálogo da tela:** mostra os dias que vão fechar (data, pagamentos e valor de cada um), pelo mesmo
-  predicado do fechamento (D-R6).
-- **Pré-teste do pedido** (`tem_vigente_aberto`, `:1653`): continua "vigente aberto ou avulso apto",
-  com o avulso do dia da linha.
-- **Rodada do agendado:** as chaves passam a ser os vigentes abertos com lote `pendente` e com pagamento
-  (D43, 5.2.8) mais as chaves com avulso apto **do dia corrente** de Brasília, em vez de 7 dias.
-  - Cada chave fecha todos os seus dias.
-  - Quem recebe pagamento antes e depois da meia-noite ganha um lote a mais por dia: o do dia anterior,
-    aberto depois da última rodada, fecha junto na primeira rodada do dia seguinte.
+- **Cada dia tem o seu fechamento** (regra 2.4, pergunta 31). O pedido de fechamento passa a ser da
+  chave **e do dia**, que já vão juntos no texto da chave da linha (4.6). Isso dá, sem mecanismo novo:
+  - a marca da linha no Redis e o resultado do fechamento por (chave, dia), porque os dois usam o texto
+    da chave (`FAKE_BATCH_CLOSING_LOCK_KEY` e `FAKE_BATCH_CLOSING_RESULT_KEY`, `refact.py:94-95`,
+    be154bb6a) [C]. Dois dias da mesma chave fecham em paralelo sem se esperar: travam vigentes
+    diferentes e levam avulsos de dias diferentes;
+  - a rota de situação do fechamento (`/fake-batches/close/status`, `viewer.py:1053`) acompanha até 200
+    linhas de uma vez (`FAKE_BATCH_CLOSING_MAX_STATUS_KEYS`, `refact.py:114`) [C], o que cobre os ~90
+    dias da marcação (4.10).
+- **`close_open_accumulating_batches`** (`:2485`) hoje fecha num UPDATE todos os vigentes abertos da
+  linha, sem olhar o lote nem o dia [C]. Passa a filtrar o dia pelo mesmo `_filtro_da_chave_do_lote_aberto`
+  da entrada (`dia = :dia`, ou `dia IS NULL` na linha sem dia). A linha de `dia` nulo da virada fecha
+  sozinha, como qualquer dia. O vigente que aponta para lote fora de `pendente` não volta para registro
+  nem envio, como a D43 trata os 2.077 que apontam para lote concluído (5.2.8).
+- **Os avulsos do dia** (regra 2.5), no lugar de "todos os avulsos no primeiro lote" (`:4074-4125`): o
+  fechamento do dia D leva os avulsos aptos da linha com `data_criacao` em D (a janela UTC de 4.1) para o
+  lote de D, ou para um lote novo de D se o dele não está `pendente`. O avulso de um dia sem lote aberto
+  aparece na listagem como linha do seu dia (4.6) e fecha nela; fora da tela, a conferência de hora em
+  hora da D43 (5.3.5) o leva ao lote do seu dia, e a rodada seguinte o fecha.
+- **Com a marcação** (data de até 3 meses): 4.10.
+- **Diálogo da tela:** mostra o dia que vai fechar (data, pagamentos e valor), pelo mesmo predicado do
+  fechamento (D-R6). Se a chave tem outros dias abertos, avisa (4.7).
+- **Pré-teste do pedido** (`tem_vigente_aberto`, `:1653`): "vigente aberto do dia ou avulso apto do
+  dia".
+- **Rodada do agendado:** hoje ela já pede um fechamento por chave (`request_fake_batch_closing`, em
+  laço sobre `chaves_a_fechar_do_produto`, `refact.py:3301-3334`) e espera o resultado de cada um
+  (`_esperar_fechamentos`) [C, be154bb6a]. Passa a fazer o mesmo por (chave, dia):
+  - os pares são os vigentes abertos com lote `pendente` e com pagamento, cada um com o seu dia (D43,
+    5.2.8), mais as chaves com avulso apto **do dia corrente** de Brasília, em vez de 7 dias;
+  - cada par fecha num fechamento próprio, na sua transação e com o seu envio (pergunta 31). A falha
+    de um dia não desfaz os outros; o dia que falhou fica para a próxima rodada, com um ERROR por par,
+    como hoje por chave (`:3327`);
+  - quem recebe pagamento antes e depois da meia-noite ganha um lote a mais por dia: o do dia anterior,
+    aberto depois da última rodada, fecha na primeira rodada do dia seguinte, num fechamento próprio;
+  - o orçamento de tempo da rodada (`ORCAMENTO_FECHAMENTO_POR_HORARIO_SEGUNDOS`) passa a contar pares.
+    **[H]** quantos pares a mais por rodada: pela seção 5, até +38% de lotes no agendado.
 - **Automático por chave (1472):** o gancho do fim da remessa (`chaves_de_lote_fake_da_remessa`,
-  `:1435`) continua pedindo a chave, e o pedido fecha todos os dias dela. A remessa que cruza a
-  meia-noite de Brasília sai em dois lotes. É raro [C]: em 3 dias até 08/12, nenhuma das 22 remessas de
-  arquivo cruzou a meia-noite (pela data do processo), e a mais longa levou 8 min 20 s, no 1901 (6
-  remessas e 254.812 processos em 3 dias).
-- **`por_remessa` (1505, 1637):** nada muda.
+  `:1435`) passa a devolver os pares (chave, dia) dos pagamentos da remessa, e pede um fechamento por
+  par. A remessa que cruza a meia-noite de Brasília sai em dois lotes, cada um no seu fechamento. É raro
+  [C]: em 3 dias até 08/12, nenhuma das 22 remessas de arquivo cruzou a meia-noite (pela data do
+  processo), e a mais longa levou 8 min 20 s, no 1901 (6 remessas e 254.812 processos em 3 dias).
+- **`por_remessa` (1505, 1637) e a chave do arquivo de renegociação:** nada muda (4.2).
 
 ### 4.6 A listagem L2 e a lista da linha
 
@@ -200,9 +240,12 @@ O que melhora:
 ### 4.7 Troca de configuração e avisos do front
 
 - A troca de gatilho ou agrupamento (D43, 5.6; pergunta 17 (a)) conta os lotes abertos com pagamento
-  **por dia**. "Fechar e trocar" fecha todos os dias.
-- Aviso novo na tela "Fechar lotes", no diálogo: "Esta chave tem N dias abertos (de DD/MM a DD/MM).
-  Fechar leva todos, um lote por dia."
+  **por dia**. "Fechar e trocar" pede um fechamento por (chave, dia), como a rodada (4.5), e só troca a
+  configuração quando todos terminam bem; se algum falhar, a configuração não muda e a tela mostra os
+  dias que falharam [minha decisão: trocar com um dia ainda aberto deixaria esse lote no agrupamento
+  antigo].
+- Aviso novo no diálogo da tela "Fechar lotes", quando a chave tem outros dias abertos [minha decisão]:
+  "Esta chave tem mais N dias abertos (de DD/MM a DD/MM). Cada dia fecha na sua linha."
 - O aviso "para agendado" da D43 ganha "um lote por dia e por chave".
 
 ### 4.8 Os totais da TS-5733 (23a)
@@ -219,6 +262,61 @@ no máximo um dia de pagamentos; o desenho dos totais não muda.
 - **[H]** O número exato de chaves ativas por dia pede a chave completa (originador pelo contrato, fundo
   pela parcela), a cadeia que a soma evita. Para medir depois da virada:
   `select dia, count(*) from liquidacao_lote_vigente where dia is not null group by dia`.
+
+### 4.10 A marcação: um lote por dia de chegada
+
+Pietro, 08/12, pergunta 30 (b): a marcação de até 3 meses gera um lote por dia de chegada, com aviso em
+tela e, se der, a opção de escolher. "Quero entender a fundo sobre como isso será feito, não quero meter
+uma gambiarra." O fluxo não cria um fechamento novo: faz, dia a dia, o mesmo fechamento de uma linha do
+dia (4.5).
+
+**Como o fechamento de uma linha funciona hoje [C, be154bb6a]:** a rota pede
+`request_fake_batch_closing` (`refact.py:2974`), que põe a marca da linha no Redis
+(`acquire_fake_batch_closing`, `:2556`) e enfileira a tarefa `cessao/tasks/fake_batch_closing.py:22`.
+A tarefa chama `run_fake_batch_closing` (`refact.py:3941`), que fecha, renova a marca enquanto trabalha
+e grava o resultado da linha (`save_fake_batch_closing_result`, `:2628`). O front acompanha pela rota de
+situação, que lê os resultados (`get_fake_batch_closing_statuses`, `:3502`).
+
+1. **Prévia, na réplica.** Ao escolher a data, o front chama uma rota nova de leitura da cessão, com
+   `@consulta_replica`. Para a chave da linha e o intervalo da data marcada até o dia da linha, ela
+   devolve os dias com algo a fechar: data, pagamentos e valor, separando o lote aberto do dia (o
+   vigente com aquele `dia`, somado pelo índice do lote, como a L2) dos avulsos aptos do dia (agrupados
+   pelo dia de Brasília, pelo índice parcial dos avulsos). É o mesmo predicado do fechamento (D-R6).
+   - **[C]** Tamanho: de setembro a dezembro há no máximo ~20,3 mil avulsos somando todos os produtos
+     (D43, 5.2.3); uma chave tem menos. O teto de 3 meses dá até ~92 dias.
+2. **Diálogo,** com a lista dos dias e a escolha:
+   - **um lote por dia** (o padrão): "Serão N lotes, um por dia, de DD/MM a DD/MM. Cada um vai para a
+     administradora ao fechar.";
+   - **tudo no lote da linha:** um fechamento só, que leva ao lote da linha os avulsos desde a data
+     marcada, com registro no log do lote dos dias que entraram. É a forma da D43 (5.2.3) antes do lote
+     do dia.
+
+   Sem confirmação, nada fecha.
+3. **Pedido.** Uma rota de escrita recebe a chave da linha, a data marcada e a escolha; valida o teto de
+   3 meses; recusa se a linha de algum dos dias já está fechando (a marca no Redis); enfileira o job na
+   fila do fechamento; e responde na hora com o texto da chave de cada dia (`…:<AAAA-MM-DD>`), que o front
+   usa para acompanhar.
+4. **O job** faz um fechamento comum por dia, do mais antigo ao mais novo, chamando para cada dia a
+   mesma `run_fake_batch_closing` da tarefa de uma linha, com a marca daquele dia:
+   - cada dia fecha na sua transação, com a trava do seu vigente; o dia sem lote aberto ganha um lote
+     novo daquele dia com os avulsos dele;
+   - cada lote vai à esteira logo depois do seu commit (G2 da D43: enviar primeiro, conferir depois);
+   - o resultado de cada dia fica no Redis como o de qualquer linha, então a rota de situação serve sem
+     mudança;
+   - a falha de um dia não desfaz os dias já fechados nem impede os seguintes: o dia fica `failed` com o
+     motivo, e um ERROR por dia, com a chave e o motivo no `extra`;
+   - o dia que chega sem nada a fechar (fechado por outro caminho entre a prévia e o job) termina sem
+     lote, com o motivo "nada a fechar" que o pedido já usa (`FAKE_BATCH_NOTHING_TO_CLOSE_REASON`).
+   - **Por que em sequência, num job só [minha decisão]:** pedir os ~90 dias de uma vez, como a rodada
+     do agendado faz com as chaves, poria todos na fila à frente dos fechamentos de outras chaves. Em
+     sequência, o job ocupa um worker da fila e deixa os outros livres.
+   - **[H]** O tempo de cada dia passado: poucos segundos, porque lê só os avulsos daquele dia pelo índice
+     parcial. Medir na sandbox com 90 dias.
+5. **Progresso na tela:** o front consulta a rota de situação com as chaves dos dias (até 200 por
+   chamada, 4.5) e mostra cada dia como na fila, fechando, enviado ou com falha.
+6. **"Tentar de novo"** pede de novo só os dias com falha, pela rota de fechamento de uma linha.
+   Repetir é seguro: o pagamento só entra em lote pelo UPDATE guardado por `liquidacao_lote_id IS NULL`
+   (desenho 04, seção 5), então um dia que de fato fechou não tem mais o que levar.
 
 ## 5. Números [C]
 
@@ -254,31 +352,32 @@ Integração no Postgres, como `test_lote_aberto_integracao.py`, porque o CI da 
 2. Duas primeiras entradas concorrentes do dia na mesma chave: um vigente e um lote.
 3. Lote do dia fechado e um pagamento do mesmo dia chega depois: a mesma linha do vigente aponta para um
    lote novo do mesmo dia; o vigente de outro dia não muda.
-4. Fechar a linha com 3 dias abertos: 3 lotes enviados, cada um com os avulsos do seu dia.
-5. A virada: o vigente de `dia` nulo com pagamento fecha junto no primeiro fechamento da chave; o de lote
-   vazio e o de lote `concluido` não mudam.
+4. Chave com 3 dias abertos: fechar a linha de um dia fecha só aquele dia, e os outros dois continuam
+   abertos; a rodada do agendado fecha os 3, cada um num fechamento próprio; com a falha forçada de um,
+   os outros dois fecham e são enviados.
+5. A virada: o vigente de `dia` nulo com pagamento fecha na sua linha (sem data) ou na rodada, sem tocar
+   os vigentes com dia; o de lote vazio e o de lote `concluido` não mudam.
 6. Interruptor desligado: a entrada usa o vigente de `dia` nulo, como hoje. Ligado: o do dia.
 7. `FakeBatchKey.parse` com origem que tem ":" e com e sem a data no fim.
 8. Listagem com a janela de um dia de Brasília: o pagamento das 22:00 de Brasília (01:00 UTC do dia
    seguinte) aparece no dia de Brasília.
 9. `por_remessa`: nada muda (vigente `proc:` com `dia` nulo).
-10. Migration: sobe e desce numa cópia com as linhas de hoje, com `lock_timeout`.
+10. Arquivo de renegociação no `por_chave` com pagamentos às 23:59 e às 00:01 de Brasília: um vigente
+    de `dia` nulo e um lote.
+11. Marcação com 5 dias, um lote por dia: 5 lotes, cada um com os avulsos do seu dia, enviados na ordem
+    dos dias; com a falha forçada do 3º, os outros 4 fecham, e "tentar de novo" só no 3º fecha ele sem
+    tocar os outros.
+12. Marcação com "tudo no lote da linha": um lote, com o log dos dias que entraram.
+13. Clique na linha de um dia enquanto o job da marcação fecha aquele dia: recusado pela marca no Redis.
+14. Migration: sobe e desce numa cópia com as linhas de hoje, com `lock_timeout`.
 
-## 7. Perguntas que sobram
+## 7. Perguntas respondidas
 
-1. **Os avulsos que a marcação traz** (de dias anteriores, até 3 meses):
-   - (a) vão no lote do dia da linha que o operador fechou, com registro no log do lote;
-   - (b) um lote por dia de chegada (até ~90 lotes num clique).
-
-   Recomendo (a): a marcação é uma exceção do operador, e o lote do dia continua sendo a regra para quem
-   chega pela entrada.
-2. **Confirmar: fechar a linha de um dia anterior fecha também o lote de hoje da mesma chave** (25 (a):
-   "todos os dias abertos dela"). O lote de hoje se parte em dois: o que já tinha vai agora, e o resto do
-   dia vai num lote novo de hoje.
-   - (a) todos os dias, como decidido;
-   - (b) só os dias até o da linha.
-
-   Recomendo (a), que é o mesmo da rodada do agendado. O diálogo mostra a lista dos dias.
+1. **Os avulsos que a marcação traz** (de dias anteriores, até 3 meses): um lote por dia de chegada, com
+   aviso e a opção de juntar tudo no lote da linha (Pietro, 08/12, pergunta 30 (b); 4.10). A
+   recomendação era o lote da linha; ficou como opção.
+2. **Fechar a linha de um dia fecha os outros dias da chave?** Não: "cada dia tem que ter seu
+   fechamento" (Pietro, 08/12, pergunta 31; 4.5).
 
 ## 8. Card e ordem
 
@@ -288,13 +387,16 @@ só:
 
 1. Migration do `dia`, com `lock_timeout` e a revisão da DBA.
 2. Entrada e interruptor (4.3, 4.4), desligado.
-3. Fechamento por dia (4.5) e rodada.
-4. Listagem e lista da linha (4.6), BFF sem mudança de contrato, front com o dia na linha e os avisos
+3. Fechamento por dia (4.5), rodada e gancho do automático.
+4. Listagem e lista da linha (4.6), sem mudança de contrato no BFF; front com o dia na linha e os avisos
    (4.7).
-5. Ligar o interruptor na sandbox, validar, depois em produção.
+5. Marcação por dia (4.10): prévia, pedido e job na cessão; as duas rotas no BFF, com a permissão do
+   fechamento; diálogo, progresso e "tentar de novo" no front.
+6. Ligar o interruptor na sandbox, validar, depois em produção.
 
-Repos: cessão (código e migration), front (linha com o dia, diálogo), argocd não muda (a variável
-do interruptor vai no Parameter Store). Estimativa de 2 a 3 dias com os testes (resposta de 08/12).
+Repos: cessão (código e migration), BFF (as duas rotas da marcação), front (linha com o dia, diálogo,
+progresso), argocd não muda (a variável do interruptor vai no Parameter Store). A estimativa de 2 a 3
+dias com os testes (08/12) não tinha a marcação por dia (passo 5): refazer no plano da sprint **[H]**.
 
 ## Consultas desta análise
 
@@ -302,4 +404,5 @@ do interruptor vai no Parameter Store). Estimativa de 2 a 3 dias com os testes (
   produto em 30 dias; só a tabela de lotes, 0,1 s); `20261208_lotedodia_remessas_cruzam_meia_noite.sql`
   (3 dias de `liquidacao_processo` dos produtos de arquivo, 12,6 s);
   `20261208_lotedodia_fuso_data_criacao.sql` (o pagamento mais recente contra o `now()` do banco, 0,1 s).
-- Código: `git -C ~/repos/platform-cessao show origin/master:<caminho>`, em `0dea9145c`.
+- Código: `git -C ~/repos/platform-cessao show origin/master:<caminho>`, em `0dea9145c`; as citações
+  marcadas com be154bb6a, em 09/12.
