@@ -74,7 +74,7 @@ avulsos deveriam ser meio que descartáveis, algo que ninguém vai querer ver".
   (D-R9) vem depois, por comando;
 - o agrupamento das chaves;
 - os totais das listagens (TS-5733, tarefa 04);
-- renegociação, recompra e aditamento (pergunta 7, aberta, seção 8);
+- renegociação, recompra e aditamento (pergunta 7; D44, 09/12: ficam como estão);
 - o apagamento de contrato, que não muda (Pietro, 08/12, pergunta 20).
 
 **O que seria fracasso mesmo funcionando:** pagamento de remessa em outro lote; liquidação virando
@@ -404,36 +404,20 @@ ordem acima.
 - **08/12, noite:** padrão do dia no lugar de 7 dias; lote do dia; 24 (a); 25 (a); tudo nesta sprint.
 - **08/12, fim da noite:** D45 (a), `descartado`; 30 (b), a marcação gera um lote por dia; 31, cada
   dia no seu fechamento.
+- **09/12:** pergunta 7 (D44): renegociação, recompra e aditamento ficam como estão, sem as travas do
+  relatório; só a liquidação comum muda. O lote de liquidação da renegociação por arquivo é
+  ilustrativo: não vai à administradora, e o retorno não é consumido (outro dev). **[H]** a conferir:
+  o envio do lote não tem filtro de renegociação (`refact.py`, `service.py` e
+  `tasks/liquidacao_lote.py`, be154bb6a); o "não vai" deve vir de outra parte. Não muda a decisão.
+  Recompra e aditamento pela regra (só nos produtos 45 a 51, zero eventos em 30 dias) e a
+  renegociação interna antiga (parada desde 07/11/2022), se voltarem: o avulso vai ao lote do seu
+  dia, como qualquer avulso apto ([30](30-daily-open-batch-design.md), regra 2.5).
 
 ## 8. Abertos
 
-- **Pergunta 7, renegociação, recompra e aditamento** (relatório de negócio de 08/12, pasta privada,
-  `agents/review-20261208/negocio-renegociacao-recompra-aditamento.md`). "Fora do lote aberto" não
-  quer dizer "fora de lote": o avulso é levado pelo próximo fechamento da chave, porque a regra de apto
-  não exclui nenhum dos três fluxos [C]. Recomendação do agente:
-  - renegociação interna antiga, parada desde 07/11/2022: fora, como está;
-  - renegociação por arquivo (CNAB 500 da Genius, 48.136 vínculos em 2026): já entra no lote aberto,
-    uma chave por arquivo; manter, com três travas: chave por `proc_id` também no
-    `por_chave_sem_origem`; não fechar antes de o arquivo terminar; registrar a remessa no 1505 e no
-    1637;
-  - recompra e aditamento pela regra `AditamentoRecompra` (parados, zero eventos em 30 dias): fora
-    agora, com uma trava na regra de apto; nunca no lote comum;
-  - recompra como tipo de pagamento: manter.
-  - Perguntas de negócio do relatório: onde a administradora recebe a baixa de recompra e aditamento;
-    se o `/aditamento` ainda é oferecido; se o arquivo de renegociação fecha sozinho no 1505 e no 1637;
-    as 27.399 chaves de recompra do 1109; o que o dev do 1802 viu; se a renegociação interna antiga
-    está encerrada.
-  - **Resposta do outro dev (09/12), renegociação por arquivo:** a renegociação gera um `proc_id`
-    compartilhado entre cessão e liquidação e um lote para cada uma; o de cessão é o que vai à
-    administradora; o de liquidação é ilustrativo, não é enviado, e o retorno não é consumido;
-    "comportamento deve permanecer igual". Fica como está, sem as três travas, e a chave do arquivo
-    segue sem dia ([30](30-daily-open-batch-design.md), 4.2). **[H]** a conferir: o envio do lote não
-    tem filtro de renegociação (`refact.py`, `service.py` e `tasks/liquidacao_lote.py`, be154bb6a); o
-    "não é enviado" deve vir de outra parte. Não muda a decisão.
-  - Recompra e aditamento pela regra e renegociação interna antiga: o outro dev não conhece os fluxos,
-    indicou um colega que olhava a renegociação e perguntou o produto. Os produtos [C]: aditamento
-    pela regra só nos 45 a 51, nenhum produto em modo recompra; renegociação interna nos 4, 10, 13,
-    19 e 29, de 2020 a 07/11/2022.
+- **Do relatório de negócio de 08/12, fora da D44** (pasta privada,
+  `agents/review-20261208/negocio-renegociacao-recompra-aditamento.md`): as 27.399 chaves de recompra
+  abertas do 1109, todas de 29/06/2026 (achado fora do escopo), e o que o dev do 1802 viu.
 - **Retardatário de remessa:** o alerta avisa; o que fazer com ele é do negócio, já que não pode ir
   para outro lote.
 - **Validação da D43 com o negócio,** que muda a D42.

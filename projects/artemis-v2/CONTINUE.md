@@ -35,7 +35,7 @@ que substitui a de 02/12.
 - **D43:** revista com as respostas de 07 e 08/12 e os casos dos gatilhos de fechamento; padrão do
   fechamento passa a ser "o dia" (`tasks/13-d43-retry-and-reconciliation-design.md`).
 - **Lote do dia:** desenho novo, `tasks/30-daily-open-batch-design.md`. Faltam as respostas 30 e 31.
-- **D44** (renegociação, recompra e aditamento) espera a conversa com outro dev em 09/12; **D45**:
+- **D44** (renegociação, recompra e aditamento): ficam como estão (09/12); **D45**:
   `descartado`.
 - Tudo entra nesta sprint; nenhum card nem código ainda.
 

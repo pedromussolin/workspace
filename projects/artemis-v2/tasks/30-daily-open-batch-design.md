@@ -102,14 +102,16 @@ O que melhora:
   pagamentos do `proc_id` do arquivo, e um arquivo que cruzasse a meia-noite viraria dois lotes
   `errado` (relatório de negócio de 08/12, pasta privada,
   `agents/review-20261208/negocio-renegociacao-recompra-aditamento.md`, 4.2). Essa chave fica com `dia`
-  nulo, como a `proc:`, e o fluxo não muda, qualquer que seja a resposta da D44.
+  nulo, como a `proc:`, e o fluxo não muda (D44, 09/12: renegociação, recompra e aditamento ficam
+  como estão).
   - Como a entrada reconhece a chave: pelo prefixo `Reneg-PagPmt-` da origem [minha decisão: é o que
     já separa a chave hoje e não pede consulta]. A outra forma, `existe_renegociacao_por_proc_ids`
     (`cessao/database/models.py:4863`, be154bb6a), consulta o contrato pelo `proc_id` a cada entrada.
   - **O que sobra:** no `por_chave_sem_origem` (hoje só o 1043) a origem não entra na chave, e os
     pagamentos do arquivo já caem no lote comum da chave [C]; com o lote do dia, eles ganham o dia como
-    os outros, e um arquivo que cruzasse a meia-noite se dividiria. É o caso da primeira trava da D44
-    (chave pelo `proc_id` em qualquer agrupamento) e fica com ela. Nenhuma das 22 remessas de arquivo de
+    os outros, e um arquivo que cruzasse a meia-noite se dividiria. A primeira trava do relatório
+    (chave pelo `proc_id` em qualquer agrupamento) resolveria, mas a D44 (09/12) decidiu não mexer
+    no fluxo: fica como risco registrado. Nenhuma das 22 remessas de arquivo de
     3 dias cruzou a meia-noite (seção 5).
 - **Dois índices únicos parciais no lugar da restrição atual** (`models.py:7108-7115`):
   - a chave sem dia: `(produto_id, fundo_id, originador_id, origem_pagamento) WHERE dia IS NULL`, a regra
