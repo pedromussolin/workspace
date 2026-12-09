@@ -10,6 +10,17 @@ Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do hi
 
 ## Onde parei
 
+### 09/12/2026
+
+**Passagem de chat (09/12, tarde, performance):** retomar pela passagem privada
+`~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261209-d46-decidida-plano-da-sprint.md`,
+que substitui a de 08/12 (noite) e traz o que sobrou da de 02/12.
+- **D46 (d):** a L3 lê o lote e a recusa da administradora do raw do lote; nada novo no total nem na
+  tarefa; teto de 25 s; o 1901 ganha a consulta reescrita nesta sprint (card 4b). Medições em
+  `evidence/l3-datadog-2026-12-09.md` e `evidence/l3-replica-2026-12-09.md`.
+- **D44:** renegociação, recompra e aditamento ficam como estão; só a liquidação comum muda.
+- Respostas de 08/12 aplicadas nos desenhos 04, 13 e 30. Nenhum card nem código ainda.
+
 ### 08/12/2026
 
 **Passagem de chat (08/12, 21h, TS-6098 em produção):** retomar pela passagem privada
@@ -883,9 +894,10 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 2. **Linha do 1043:** conferir o fechamento pela operação e atualizar as evidências.
 3. **4, 81 e 1406:** validados em 03/12. Falta medir a diferença publicado × entrou no lote (D9)
    nos quatro.
-4. **Performance** (passagem `HANDOFF-20261208-totais-sem-gatilho-e-lote-do-dia.md`): aplicar as
-   respostas 26 a 31 e a D45 nos desenhos 04, 13 e 30; medir a L3 no maior lote do 80; depois o
-   plano, os cards (B-R1 primeiro) e os agentes em paralelo. A esteira em blocos fica sem data.
+4. **Performance** (passagem `HANDOFF-20261209-d46-decidida-plano-da-sprint.md`): plano da sprint
+   pelos desenhos 04, 13 e 30 (`superpowers:writing-plans`), `task-shaping`, cards (B-R1 primeiro,
+   com o teto de 25 s na rota do lote fake) e briefs dos agentes em paralelo até 15/12. A esteira
+   em blocos fica sem data.
 5. **Card do beat:** continua parado.
 6. **Depois:** cards da migration (`idle_in_transaction_session_timeout`, `lock_timeout`,
    `pg_blocking_pids`); janela de 24/11 (GDM-374, TS-5925, Parte A, C2); D42, D43, B31, DBA,
