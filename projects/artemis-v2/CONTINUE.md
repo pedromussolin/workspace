@@ -12,6 +12,20 @@ Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do hi
 
 ### 08/12/2026
 
+**Passagem de chat (08/12, 21h, TS-6098 em produção):** retomar pela passagem privada
+`~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261208-ts6098-producao-rodada-0300.md`,
+que substitui a das 13h (frente das zeradas).
+- **Hotfix em produção [C]:** `prod-be154bb` desde 20:36 (GDM-388), com o limite, o timeout da
+  consulta, o bloco e a fatia vindos de quatro variáveis lidas pelo `CessaoConfig` (só no
+  Parameter Store). A sandbox foi validada antes.
+- **Rodada manual de 07/12 em produção [C]:** sucesso em cerca de 10 min; 5.866 zeradas publicadas,
+  23.710 pagas conferidas, 560 s de leitura.
+- **Risco das 03:00 de 09/12 [H]:** a janela agendada começa um dia antes da última rodada com
+  sucesso, então relê 07/12 inteiro e soma 08/12; pode passar do limite de 1.080 s. O usuário
+  decidiu não mexer agora e ver o resultado de manhã; se falhar, sobe o limite para 1.500 s pela
+  variável e reinicia os workers.
+- **Card proposto:** a rodada agendada não reler o dia que a anterior já cobriu (próxima sprint).
+
 **Passagem de chat (08/12, noite, performance):** retomar pela passagem privada
 `~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261208-totais-sem-gatilho-e-lote-do-dia.md`,
 que substitui a de 02/12.
@@ -862,10 +876,10 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 
 ## Próximo passo
 
-1. **TS-6098, zeradas do 80** (passagem `HANDOFF-20261208-zeradas-80-limite-ts6098.md`):
-   - mudar o card para bug nesta sprint;
-   - disparar o agente de desenho (Opus, esforço máximo) e aprovar o desenho;
-   - fazer o hotfix e depois recuperar o atraso desde 07/12 às 03:00.
+1. **TS-6098, zeradas do 80** (passagem `HANDOFF-20261208-ts6098-producao-rodada-0300.md`):
+   - ver a rodada das 03:00 de 09/12 do 80 (sucesso, duração, leitura) e as do 4, 15, 81 e 581;
+   - decidir com o usuário: manter 1.080 s ou subir para 1.500 s;
+   - fechar o card e propor o card da janela agendada.
 2. **Linha do 1043:** conferir o fechamento pela operação e atualizar as evidências.
 3. **4, 81 e 1406:** validados em 03/12. Falta medir a diferença publicado × entrou no lote (D9)
    nos quatro.
