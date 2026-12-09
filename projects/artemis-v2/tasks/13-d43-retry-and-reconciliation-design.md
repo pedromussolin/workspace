@@ -423,6 +423,17 @@ ordem acima.
     se o `/aditamento` ainda é oferecido; se o arquivo de renegociação fecha sozinho no 1505 e no 1637;
     as 27.399 chaves de recompra do 1109; o que o dev do 1802 viu; se a renegociação interna antiga
     está encerrada.
+  - **Resposta do outro dev (09/12), renegociação por arquivo:** a renegociação gera um `proc_id`
+    compartilhado entre cessão e liquidação e um lote para cada uma; o de cessão é o que vai à
+    administradora; o de liquidação é ilustrativo, não é enviado, e o retorno não é consumido;
+    "comportamento deve permanecer igual". Fica como está, sem as três travas, e a chave do arquivo
+    segue sem dia ([30](30-daily-open-batch-design.md), 4.2). **[H]** a conferir: o envio do lote não
+    tem filtro de renegociação (`refact.py`, `service.py` e `tasks/liquidacao_lote.py`, be154bb6a); o
+    "não é enviado" deve vir de outra parte. Não muda a decisão.
+  - Recompra e aditamento pela regra e renegociação interna antiga: o outro dev não conhece os fluxos,
+    indicou um colega que olhava a renegociação e perguntou o produto. Os produtos [C]: aditamento
+    pela regra só nos 45 a 51, nenhum produto em modo recompra; renegociação interna nos 4, 10, 13,
+    19 e 29, de 2020 a 07/11/2022.
 - **Retardatário de remessa:** o alerta avisa; o que fazer com ele é do negócio, já que não pode ir
   para outro lote.
 - **Validação da D43 com o negócio,** que muda a D42.
