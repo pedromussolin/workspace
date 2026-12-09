@@ -670,7 +670,9 @@ RabbitMQ.
      lista de remessas sai dos pagamentos que sobraram no lote. Numa remessa de um pagamento só, como no
      80, a remessa rejeitada sai da lista, e a L3 não a conta nos rejeitados. Para validar: num lote do
      80 com retorno de rejeição, comparar os processos `rejeitado` das remessas do retorno com o que a
-     L3 mostra. A D46 (d) o corrige no card 4, lendo a recusa do raw do lote (abaixo).
+     L3 mostra. **Medido em 09/12** ([réplica](../evidence/l3-replica-2026-12-09.md)): no 80 nenhum
+     lote tem retorno com recusa no raw, então o achado não acontece ali; nos produtos de arquivo, a
+     remessa só some da L3 quando sai inteira, como no lote recusado inteiro, que a D46 (d) corrige.
    - O lote do 1901 (remessas de centenas de milhares) não foi medido: com uma remessa por pagamento
      no 80, a decisão já sai do número acima.
    - **A (b), escolhida de manhã e trocada à tarde (09/12):** a tarefa de 8.4 também passaria pelas
@@ -691,8 +693,10 @@ RabbitMQ.
        (`processos_rejeitados`, `cessao/administradores/comunicador_base.py:186`; leitura em
        `models.py:6008-6014`, que já tira a repetição), a mesma que a listagem de baixas e o aviso ao
        parceiro leem [C]. Conta o que o retorno gravou, sem olhar o estado atual do processo
-       (Pietro, 09/12, pergunta 2 (a)). Corrige o achado acima e o lote recusado inteiro, que hoje
-       mostra zeros e a aba Rejeitados dá erro 400 (`service.py:1730-1734`) [C].
+       (Pietro, 09/12, pergunta 2 (a)). Corrige o lote recusado inteiro, que hoje mostra zeros e a
+       aba Rejeitados dá erro 400 (`service.py:1730-1734`) [C]: 143 lotes em 30 dias, 140 do 1472
+       ([réplica, 09/12](../evidence/l3-replica-2026-12-09.md)). No 80 nenhum lote tem retorno da
+       administradora no raw: a recusa vem como 0, que é o que o sistema sabe.
      3. **Lote com até 20 remessas (lote de arquivo):** como hoje, com a lista do total, os ativos
         sem a junção com parcela e contrato e as recusas do raw unidas por processo. Acima de um
         orçamento de buscas por pedido, decidido antes de calcular (~20 s, a medir), a tela mostra os
@@ -834,10 +838,15 @@ Quebra da TS-5733, para o `task-shaping` e a gravação pelo `/card` com aprova�
 4b. **L3 do 1901: a consulta reescrita** (Pietro, 09/12: nesta sprint). O lado da remessa dos lotes de
    arquivo grandes, que o card 4 mostra como "indisponível" acima do orçamento (8.9 item 4), por uma
    consulta que lê em ordem os pagamentos do lote e os processos da remessa, cruza as duas listas na
-   memória e busca um a um só os que não casam (anti-junção). Começa pela medição 6 da síntese do
-   brainstorm na réplica: com os processos da remessa juntos no disco, a reescrita promete segundos
-   [H]; espalhados, fica o "indisponível", e o card vira um botão por remessa no diálogo de CNAB.
-   Depois do card 4. Cessão.
+   memória e busca um a um só os que não casam (anti-junção). **Medido em 09/12**
+   ([réplica](../evidence/l3-replica-2026-12-09.md)): os processos da remessa estão juntos no disco
+   (5 mil em 0,18 s com o disco frio), mas a remessa se divide entre lotes (146 mil processos, 85 mil
+   pagamentos no maior lote), e o pagamento de cada processo fora do lote custa ~1,6 ms com o disco
+   frio (~95 s para 59 mil). A reescrita precisa ler em ordem também os pagamentos dos outros lotes
+   do produto na janela da remessa, pelo índice do lote, e cruzar na memória [H, medir no card]; e
+   forçar a busca pelo índice de `proc_id` por remessa, porque com `LIMIT` e junção por hash o
+   planejador leu a tabela de processos inteira. Se não couber no orçamento, fica o "indisponível" e
+   o card vira um botão por remessa no diálogo de CNAB. Depois do card 4. Cessão.
 5. **Remessas do lote paginadas** (12a, pergunta 2 (b)): a L1 com a quantidade e até 20 remessas, a
    rota paginada (8.3) e o diálogo de CNAB lendo dela; na L3 (D46 (d)), o parâmetro que liga o
    escopo "indisponível", o campo do escopo e os números opcionais no BFF, e os rótulos no front. A
@@ -870,8 +879,8 @@ estudo (2) já foi feito.
 - Do brainstorm da D46 (09/12): as métricas da L3 pedidas uma vez por abertura no front, e não a cada
   página e aba (`payments-table.ts:141`, `:146`); bug: no retorno pelo callback HTTP, a recusa e o raw
   saem em dois commits (`comunicador_base.py:92`, `:188-189`), e uma queda entre eles perde a lista
-  de recusados; o valor da recusa gravado no retorno, só se a medição 3 da síntese mostrar lotes com
-  mais recusas que o orçamento.
+  de recusados. Gravar o valor da recusa no retorno ficou dispensado: no máximo 117 recusados por
+  lote em 30 dias ([réplica, 09/12](../evidence/l3-replica-2026-12-09.md)).
 
 Saíram desta lista:
 - o pagamento de contrato apagado no lote: a medição de 08/12 não achou nenhum, em lote aberto ou
@@ -923,8 +932,10 @@ Saíram desta lista:
 - Limite da tarefa: blocos de ~50 mil com `statement_timeout` de 480 s na réplica bastam, ou blocos
   menores (8.4)?
 - **Teto da L3 (D46 (d)):** 25 s por consulta na réplica, nas rotas da L3 e na do lote fake. Hoje
-  nenhuma delas tem teto, e a do lote fake rodou até 2,6 h (8.9 item 4). Há teto no servidor ou no
-  papel da aplicação?
+  nenhuma delas tem teto, e a do lote fake rodou até 2,6 h (8.9 item 4). Medido em 09/12: nenhum
+  teto no papel da aplicação nem no banco; `hot_standby_feedback` ligado, então essas consultas
+  seguram a limpeza no primário; `max_standby_streaming_delay` de 14 s
+  ([réplica](../evidence/l3-replica-2026-12-09.md)).
 - Remoção: `DROP SCHEMA totals` com `lock_timeout` curto e repetição, depois do deploy sem o listener
   (8.7, TA7).
 - O índice `(liquidacao_lote_id) INCLUDE (valor_pago)`, no lugar do índice do lote de hoje ou ao lado
