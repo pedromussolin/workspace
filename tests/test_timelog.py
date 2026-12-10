@@ -29,7 +29,8 @@ def time_cmd(capsys, *argv):
     return run(capsys, "time", *argv)
 
 
-def test_start_writes_a_private_event_line(world, capsys):
+def test_start_writes_a_private_event_line(world, capsys, monkeypatch):
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
     code, document, _ = time_cmd(capsys, "start", "TS-1")
 
     assert code == 0
@@ -40,7 +41,14 @@ def test_start_writes_a_private_event_line(world, capsys):
         "at": NOW.isoformat(),
     }
     assert lines() == [
-        {"v": 1, "event": "start", "card": "TS-1", "at": NOW.isoformat(), "source": "manual"}
+        {
+            "v": 1,
+            "event": "start",
+            "card": "TS-1",
+            "at": NOW.isoformat(),
+            "source": "manual",
+            "session": None,
+        }
     ]
     folder = data_dir() / "timelog"
     assert folder.stat().st_mode & 0o777 == 0o700
@@ -435,3 +443,80 @@ def test_a_stop_in_the_same_day_has_no_note(world, capsys):
     _, document, _ = time_cmd(capsys, "stop", "TS-1")
 
     assert document["notes"] == []
+
+
+def test_start_records_the_chat_session(world, capsys, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "chat-a.1")
+
+    time_cmd(capsys, "start", "TS-1")
+
+    assert lines()[0]["session"] == "chat-a.1"
+
+
+def test_an_invalid_session_id_is_recorded_as_null(world, capsys, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "bad id/with spaces")
+
+    time_cmd(capsys, "start", "TS-1")
+
+    assert lines()[0]["session"] is None
+
+
+def _start_in(capsys, monkeypatch, session, card, clock):
+    if session is None:
+        monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+    else:
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", session)
+    time_cmd(capsys, "start", card, "--at", clock)
+
+
+def test_stop_without_a_card_closes_all_when_one_chat_opened_them(world, capsys, monkeypatch):
+    _start_in(capsys, monkeypatch, "chat-a", "TS-1", "09:00")
+    _start_in(capsys, monkeypatch, "chat-a", "TS-2", "09:30")
+
+    code, document, _ = time_cmd(capsys, "stop", "--at", "10:00")
+
+    assert code == 0
+    assert [item["card"] for item in document["stopped"]] == ["TS-1", "TS-2"]
+
+
+def test_stop_without_a_card_refuses_two_chats_and_writes_nothing(world, capsys, monkeypatch):
+    _start_in(capsys, monkeypatch, "chat-a", "TS-1", "09:00")
+    _start_in(capsys, monkeypatch, "chat-b", "TS-2", "09:30")
+    _start_in(capsys, monkeypatch, "chat-a", "TS-3", "09:40")
+
+    code, document, err = time_cmd(capsys, "stop", "--at", "10:00")
+
+    assert (code, document) == (1, None)
+    assert "intervals open from 2 chats (TS-1, TS-3 | TS-2)" in err
+    assert "pass the card: ws time stop TS-N" in err
+    assert [item["event"] for item in lines()] == ["start", "start", "start"]
+
+
+def test_stop_with_a_card_still_works_among_two_chats(world, capsys, monkeypatch):
+    _start_in(capsys, monkeypatch, "chat-a", "TS-1", "09:00")
+    _start_in(capsys, monkeypatch, "chat-b", "TS-2", "09:30")
+
+    code, document, _ = time_cmd(capsys, "stop", "TS-2", "--at", "10:00")
+
+    assert code == 0
+    assert [item["card"] for item in document["stopped"]] == ["TS-2"]
+
+
+def test_an_old_start_without_the_key_counts_as_a_null_session(world, capsys, monkeypatch):
+    write_log(mark("start", "TS-1", TODAY, "09:00"))
+    _start_in(capsys, monkeypatch, "chat-a", "TS-2", "09:30")
+
+    code, document, err = time_cmd(capsys, "stop", "--at", "10:00")
+
+    assert (code, document) == (1, None)
+    assert "intervals open from 2 chats (TS-1 | TS-2)" in err
+    assert len(lines()) == 2
+
+
+def test_two_old_starts_without_the_key_are_one_session(world, capsys):
+    write_log(mark("start", "TS-1", TODAY, "09:00"), mark("start", "TS-2", TODAY, "09:10"))
+
+    code, document, _ = time_cmd(capsys, "stop", "--at", "10:00")
+
+    assert code == 0
+    assert [item["card"] for item in document["stopped"]] == ["TS-1", "TS-2"]

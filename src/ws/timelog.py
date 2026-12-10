@@ -21,6 +21,8 @@ VERSION = 1
 EVENTS = ("start", "stop", "activity")
 REF = re.compile(r"[A-Z][A-Z0-9_]*-[0-9]+")
 CLOCK = re.compile(r"([01]?\d|2[0-3]):([0-5]\d)")
+SESSION_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
+SESSION_ENV = "CLAUDE_CODE_SESSION_ID"
 LOOKBACK = timedelta(days=31)
 FOLDER_MODE = 0o700
 FILE_MODE = 0o600
@@ -42,6 +44,7 @@ class Event:
     source: str
     repo: str | None = None
     branch: str | None = None
+    session: str | None = None
 
 
 @dataclass(frozen=True)
@@ -54,6 +57,16 @@ class Interval:
     @property
     def minutes(self) -> float:
         return (self.end - self.start).total_seconds() / 60
+
+
+def valid_session(value: object) -> str | None:
+    """The chat session id when it has the shape the activity hook accepts, else None."""
+    return value if isinstance(value, str) and SESSION_ID.fullmatch(value) else None
+
+
+def current_session() -> str | None:
+    """The id of the Claude Code chat that runs this command, None outside one."""
+    return valid_session(os.environ.get(SESSION_ENV))
 
 
 def _now() -> datetime:
@@ -113,7 +126,15 @@ def _event(raw: object) -> Event | None:
     texts = {name: raw.get(name) for name in ("source", "repo", "branch")}
     if not all(value is None or isinstance(value, str) for value in texts.values()):
         return None
-    return Event(raw["event"], card, at, texts["source"] or "", texts["repo"], texts["branch"])
+    return Event(
+        raw["event"],
+        card,
+        at,
+        texts["source"] or "",
+        texts["repo"],
+        texts["branch"],
+        valid_session(raw.get("session")),
+    )
 
 
 def read(since: date, until: date) -> tuple[list[Event], int]:
@@ -159,6 +180,20 @@ def replay(events: list[Event]) -> tuple[list[Interval], dict[str, datetime]]:
             if item.at > begin:
                 closed.append(Interval(item.card, begin, item.at, "marked"))
     return closed, opened
+
+
+def open_sessions(events: list[Event]) -> dict[str, str | None]:
+    """The cards still open, each with the chat session of the start that opened it (None for a
+    start with no session, such as one written before the session was recorded)."""
+    opened: dict[str, str | None] = {}
+    for item in events:
+        if item.card is None:
+            continue
+        if item.event == "start":
+            opened.setdefault(item.card, item.session)
+        elif item.event == "stop":
+            opened.pop(item.card, None)
+    return opened
 
 
 def marked_intervals(events: list[Event], now: datetime, warnings: list[str]) -> list[Interval]:
@@ -299,6 +334,13 @@ def open_cards() -> dict[str, datetime]:
     return replay(events)[1]
 
 
+def open_card_sessions() -> dict[str, str | None]:
+    """The cards open now, each with the chat session that opened it."""
+    now = _now()
+    events, _ = read(now.date(), now.date())
+    return open_sessions(events)
+
+
 def _state(at: datetime, now: datetime) -> tuple[dict[str, datetime], dict[str, datetime]]:
     """The cards open at `at` (the events up to then), and the ones open only later."""
     events, _ = read(at.date(), now.date())
@@ -323,7 +365,16 @@ def start(ref: str, at_text: str | None = None) -> dict:
             "since": opened[ref].isoformat(),
             "notes": [f"{ref} is already open since {opened[ref].isoformat()}"],
         }
-    append({"event": "start", "card": ref, "at": at.isoformat(), "source": "manual"}, at)
+    append(
+        {
+            "event": "start",
+            "card": ref,
+            "at": at.isoformat(),
+            "source": "manual",
+            "session": current_session(),
+        },
+        at,
+    )
     return {"version": VERSION, "action": "started", "card": ref, "at": at.isoformat()}
 
 
@@ -336,7 +387,9 @@ def _crossing_note(card: str, begin: datetime, at: datetime) -> str:
 
 
 def stop(ref: str | None = None, at_text: str | None = None) -> dict:
-    """Close the card's interval open at `--at`, or every one open then without a card. A stop
+    """Close the card's interval open at `--at`, or every one open then without a card. Without a
+    card, intervals opened by more than one chat session are refused (nothing is written): the
+    card must be named, so one chat never closes the clocks of another. A stop
     before a start of the same card that is not open yet is refused and nothing is written. A stop
     of today that closes an interval opened on another day carries a note."""
     if ref is not None:
@@ -358,6 +411,18 @@ def stop(ref: str | None = None, at_text: str | None = None) -> dict:
         raise TimeRefused(
             f"{card}: --at {at.strftime('%H:%M')} is before its start ({later[card].isoformat()})"
         )
+    if ref is None and len(targets) > 1:
+        events, _ = read(at.date(), now.date())
+        owners = open_sessions([item for item in events if item.at <= at])
+        groups: dict[str | None, list[str]] = {}
+        for card in targets:
+            groups.setdefault(owners.get(card), []).append(card)
+        if len(groups) > 1:
+            listed = " | ".join(", ".join(cards) for cards in groups.values())
+            raise TimeRefused(
+                f"intervals open from {len(groups)} chats ({listed}); "
+                "pass the card: ws time stop TS-N"
+            )
     closed = []
     for card in targets:
         append({"event": "stop", "card": card, "at": at.isoformat(), "source": "manual"}, at)

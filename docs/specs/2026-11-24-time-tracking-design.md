@@ -45,7 +45,8 @@ One JSON object per line:
 
 - `ws time start REF [--at WHEN]`: opens an interval for the card (now, today at `HH:MM`, or a past
   `YYYY-MM-DD HH:MM`; the open or closed state checked is the one at that moment). Several cards may be open at once. Starting a card already open is a no-op with a note.
-- `ws time stop [REF] [--at WHEN]`: closes the card's open interval; without REF, closes all. A
+- `ws time stop [REF] [--at WHEN]`: closes the card's open interval; without REF, closes all, but refuses when the open intervals
+  were started by more than one chat (the `start` event records `session`). A
   stop before the start of a card that opens only later is refused; a stop of today over an
   interval opened on another day adds a note with the fix.
 - `ws time status`: open intervals and today's minutes per card, JSON.

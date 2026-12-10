@@ -48,11 +48,12 @@ Real hours, from evidence only, never from a plan
 ([design](specs/2026-11-24-time-tracking-design.md)).
 
 1. Mark the work as it happens: `ws time start TS-123` when a card begins, `ws time stop` when you
-   stop or switch (`ws time stop TS-123` closes one card). `--at HH:MM` marks today at that local
+   stop or switch (`ws time stop TS-123` closes one card; with no card it closes all, but refuses
+   when the open clocks were started by more than one chat, and then asks for the card). `--at HH:MM` marks today at that local
    time and `--at "YYYY-MM-DD HH:MM"` a past day, never in the future; a start or stop is checked
    against the state at that moment. A stop of today that closes an interval opened on another day
-   prints a note with the commands to fix it. `ws handoff new` closes the open clocks and
-   `ws handoff reopen FILE` reopens them when work resumes. Several cards may be open; `ws time status` prints the open ones and
+   prints a note with the commands to fix it. `ws handoff new` closes the clocks the current chat
+   opened and `ws handoff reopen FILE` reopens those when work resumes. Several cards may be open; `ws time status` prints the open ones and
    today's minutes per card. The session hook also records activity on a card branch, which covers
    what you forget to mark. All of it lives in `~/.local/share/workspace/timelog/<YYYY-MM>.jsonl`
    (private, append-only).

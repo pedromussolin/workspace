@@ -248,7 +248,8 @@ The real hours of a card are marked while the work happens and logged when the c
 "Done"). In any chat, with or without this skill started:
 
 - When work on a card begins, run `ws time start TS-N` (its own Bash call); when it stops, or the
-  chat switches to another card, run `ws time stop TS-N`. Several cards may be open at once;
+  chat switches to another card, run `ws time stop TS-N` (always with the card: without it, the stop refuses when clocks of
+  other chats are open). Several cards may be open at once;
   `ws time status` shows what is open. A mark of a past moment takes the day:
   `ws time stop TS-N --at "YYYY-MM-DD HH:MM"` (and `start` the same way); a stop of today that
   closes an interval opened on another day prints the commands to fix it.
