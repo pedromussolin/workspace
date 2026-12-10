@@ -32,8 +32,8 @@ their yes. Never start it without the user's word and never compact.
    committed, stashed or pushed to save work: the state block shows what is uncommitted.
 3. **Create the file.** `ws handoff new <slug> --topic <tema>` (the topic is lowercase words joined
    by hyphens, at most 40 characters; `--date YYYY-MM-DD` only for another day). It prints the
-   path, how many repos and PRs it found, the time clocks it closed (`clocks_closed`; the file lists
-   them in "Relógios de tempo"), and any warnings (read them: a failed `gh` means the PR
+   path, how many repos and PRs it found, the time clocks it closed (`clocks_closed`: only the ones this chat opened; the file lists
+   them in "Relógios de tempo"; a note says when none was closed because other chats own them), and any warnings (read them: a failed `gh` means the PR
    table is empty for a reason). It refuses an existing file; pick another topic.
 4. **Write the prose** in the file with Edit, keeping the template's shape:
    - the line under the title: why the chat stopped and how to read the file, in 1 to 3 lines;

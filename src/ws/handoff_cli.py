@@ -86,12 +86,42 @@ def _cmd_collect(args: argparse.Namespace) -> int:
     return 0
 
 
+def _own_clocks() -> tuple[list[str], list[str]]:
+    """The open clocks this handoff closes, and notes. Inside a chat: the ones that chat opened.
+    Outside one: every open clock when they come from one session only, none otherwise."""
+    owners = timelog.open_card_sessions()
+    mine = timelog.current_session()
+    if mine is not None:
+        return sorted(card for card, owner in owners.items() if owner == mine), []
+    if len(set(owners.values())) > 1:
+        return [], [
+            "no chat session in the environment and the open clocks come from more than one "
+            f"chat ({', '.join(sorted(owners))}); none was closed: ws time stop TS-N"
+        ]
+    return sorted(owners), []
+
+
+def _close_clocks(cards: list[str]) -> dict:
+    """Stops each card on its own, so a clock opened by another chat meanwhile stays open."""
+    stopped: list[dict] = []
+    notes: list[str] = []
+    for card in cards:
+        try:
+            result = timelog.stop(card)
+        except timelog.TimeRefused as error:
+            notes.append(f"{card} was not closed: {error}")
+            continue
+        stopped.extend(result["stopped"])
+        notes.extend(result["notes"])
+    return {"stopped": stopped, "notes": notes}
+
+
 def _cmd_new(args: argparse.Namespace) -> int:
     collected = _collect(args, "new")
     if isinstance(collected, int):
         return collected
     try:
-        clocks = sorted(timelog.open_cards())
+        clocks, clock_notes = _own_clocks()
         path = handoff.new_handoff(
             args.slug,
             args.topic,
@@ -101,7 +131,7 @@ def _cmd_new(args: argparse.Namespace) -> int:
             data_dir=config.data_dir(),
             clocks=clocks,
         )
-        closed = timelog.stop() if clocks else {"stopped": [], "notes": []}
+        closed = _close_clocks(clocks)
     except (handoff.HandoffError, timelog.TimeRefused, OSError) as error:
         print(f"ws handoff new: {error}", file=sys.stderr)
         return 1
@@ -111,7 +141,7 @@ def _cmd_new(args: argparse.Namespace) -> int:
         "prs": len(collected["prs"]),
         "warnings": collected["warnings"],
         "clocks_closed": [item["card"] for item in closed["stopped"]],
-        "notes": closed["notes"],
+        "notes": [*clock_notes, *closed["notes"]],
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0

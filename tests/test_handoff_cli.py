@@ -250,7 +250,13 @@ def test_check_needs_no_valid_standup_table(env, capsys):
     assert "problems" in capsys.readouterr().out
 
 
-def _log(env, *cards):
+@pytest.fixture(autouse=True)
+def no_chat_session(monkeypatch):
+    """The suite may itself run inside a chat; each test sets the session it needs."""
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+
+
+def _log(env, *cards, session=None):
     from datetime import datetime
 
     from ws import timelog
@@ -258,7 +264,14 @@ def _log(env, *cards):
     for card in cards:
         at = datetime.now().astimezone().replace(microsecond=0)
         timelog.append(
-            {"event": "start", "card": card, "at": at.isoformat(), "source": "manual"}, at
+            {
+                "event": "start",
+                "card": card,
+                "at": at.isoformat(),
+                "source": "manual",
+                "session": session,
+            },
+            at,
         )
 
 
@@ -328,3 +341,58 @@ def test_reopen_a_file_without_clocks_is_a_note(env, capsys):
 def test_reopen_a_missing_file_exits_1(env, tmp_path, capsys):
     assert main(["handoff", "reopen", str(tmp_path / "nope.md")]) == 1
     assert "cannot read" in capsys.readouterr().err
+
+
+def _open_cards(capsys):
+    main(["time", "status"])
+    return [item["card"] for item in _json(capsys)["open"]]
+
+
+def test_new_closes_only_the_clocks_of_the_current_chat(env, capsys, monkeypatch):
+    _log(env, "TS-1", session="chat-a")
+    _log(env, "TS-2", session="chat-b")
+    _log(env, "TS-3", session="chat-a")
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "chat-a")
+
+    assert main(["handoff", "new", "demo", "--topic", "meu-tema", "--date", "2026-11-03"]) == 0
+
+    out = _json(capsys)
+    assert out["clocks_closed"] == ["TS-1", "TS-3"]
+    text = (env.data / "projects" / "demo" / "HANDOFF-20261103-meu-tema.md").read_text("utf-8")
+    assert "<!-- ws:clocks TS-1 TS-3 -->" in text
+    assert _open_cards(capsys) == ["TS-2"]
+
+
+def test_reopen_reopens_only_the_clocks_the_file_lists(env, capsys, monkeypatch):
+    _log(env, "TS-1", session="chat-a")
+    _log(env, "TS-2", session="chat-b")
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "chat-a")
+    main(["handoff", "new", "demo", "--topic", "meu-tema", "--date", "2026-11-03"])
+    path = _json(capsys)["path"]
+
+    assert main(["handoff", "reopen", path]) == 0
+
+    assert _json(capsys)["reopened"] == ["TS-1"]
+    assert _open_cards(capsys) == ["TS-1", "TS-2"]
+
+
+def test_new_without_a_session_and_with_two_chats_closes_none_and_notes(env, capsys):
+    _log(env, "TS-1", session="chat-a")
+    _log(env, "TS-2", session="chat-b")
+
+    assert main(["handoff", "new", "demo", "--topic", "meu-tema", "--date", "2026-11-03"]) == 0
+
+    out = _json(capsys)
+    assert out["clocks_closed"] == []
+    assert any("more than one chat" in note for note in out["notes"])
+    text = (env.data / "projects" / "demo" / "HANDOFF-20261103-meu-tema.md").read_text("utf-8")
+    assert "ws:clocks" not in text
+    assert _open_cards(capsys) == ["TS-1", "TS-2"]
+
+
+def test_new_without_a_session_and_with_one_chat_closes_all(env, capsys):
+    _log(env, "TS-1", "TS-2", session="chat-a")
+
+    assert main(["handoff", "new", "demo", "--topic", "meu-tema", "--date", "2026-11-03"]) == 0
+
+    assert _json(capsys)["clocks_closed"] == ["TS-1", "TS-2"]
