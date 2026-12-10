@@ -160,8 +160,8 @@ próprio). A TS-6115 (rodada que não relê o dia anterior) não entra neste pla
 
 ## Perguntas ao Pietro
 
-1. **Aprovação dos desenhos 04, 13-d43 e 30, com os itens "[minha decisão]"?** Em aberto: o Pietro
-   pediu antes um resumo dos três (09/12).
+1. **Aprovação dos desenhos 04, 13-d43 e 30, com os itens "[minha decisão]"?** Respondida em 09/12:
+   aprovados os três, depois do resumo.
 2. **Validação da D43 com o negócio:** respondida em 09/12: codar já; o código não espera o aceite
    (opção (a)).
 3. **O que entra até 15/12:** respondida em 09/12, "Queria que tudo entrasse nessa sprint" (opção (c)).

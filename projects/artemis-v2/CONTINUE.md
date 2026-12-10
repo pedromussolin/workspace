@@ -10,6 +10,21 @@ Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do hi
 
 ## Onde parei
 
+### 10/12/2026
+
+**Passagem de chat (10/12, tarde, performance):** retomar pela passagem privada
+`~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261210-release-sandbox-cerca-pela-geracao.md`,
+que substitui a de 09/12.
+- **Release 20261214 na sandbox [C]:** uma release só, sem PR para a master até a validação, com
+  P1, P2, P3, P14, P18, P19 e P20 (TS-6122, 6123, 6124, 6135, 6138, 6139 e 6140). PRs de cessão,
+  BFF e front abertos, à espera do merge.
+- **Cerca pela geração [C]:** a réplica de produção é Aurora PostgreSQL 17.9 e recusa as funções de
+  posição do WAL (consultas de 10/12); a cerca de LSN do desenho 04 derrubaria todo cálculo. A
+  TS-6135 e a TS-6138 passaram a ler a geração do total no mesmo comando de cada bloco.
+- **Revisão DBA da TS-6135:** dois revisores, duas rodadas, veredito "produção com mudanças"; o
+  parecer consolidado vai para a DBA (usuário da réplica, dono do schema `totals`).
+- Faltam 13 cards do plano 32 (P4 a P13, P15 a P17).
+
 ### 09/12/2026
 
 **Passagem de chat (09/12, tarde, performance):** retomar pela passagem privada
@@ -892,10 +907,9 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 2. **Linha do 1043:** conferir o fechamento pela operação e atualizar as evidências.
 3. **4, 81 e 1406:** validados em 03/12. Falta medir a diferença publicado × entrou no lote (D9)
    nos quatro.
-4. **Performance** (passagem `HANDOFF-20261209-d46-decidida-plano-da-sprint.md`): plano da sprint
-   pelos desenhos 04, 13 e 30 (`superpowers:writing-plans`), `task-shaping`, cards (B-R1 primeiro,
-   com o teto de 25 s na rota do lote fake) e briefs dos agentes em paralelo até 15/12. A esteira
-   em blocos fica sem data.
+4. **Performance** (passagem `HANDOFF-20261210-release-sandbox-cerca-pela-geracao.md`): depois do
+   merge dos PRs da sandbox, o PR do argocd do worker dos totais e os 7 cards em "Em validação";
+   então a próxima onda do plano 32 (P4, P15, P6), até 5 agentes, até 15/12.
 5. **Card do beat:** continua parado.
 6. **Depois:** cards da migration (`idle_in_transaction_session_timeout`, `lock_timeout`,
    `pg_blocking_pids`); janela de 24/11 (GDM-374, TS-5925, Parte A, C2); D42, D43, B31, DBA,
