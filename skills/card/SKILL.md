@@ -249,7 +249,9 @@ The real hours of a card are marked while the work happens and logged when the c
 
 - When work on a card begins, run `ws time start TS-N` (its own Bash call); when it stops, or the
   chat switches to another card, run `ws time stop TS-N`. Several cards may be open at once;
-  `ws time status` shows what is open.
+  `ws time status` shows what is open. A mark of a past moment takes the day:
+  `ws time stop TS-N --at "YYYY-MM-DD HH:MM"` (and `start` the same way); a stop of today that
+  closes an interval opened on another day prints the commands to fix it.
 - The session hook `hooks/time_activity.py` records activity on the card of the current branch at
   each prompt, as a safety net for a start or a stop that was missed. It does not replace the marks.
 - Estimates follow rule 2 of the spec: padding only over a plan made before the work; a card with
