@@ -23,6 +23,7 @@ from time_helpers import (  # noqa: F401
     minutes,
     report,
     row,
+    run,
     stamp,
     world,
     write_log,
@@ -999,3 +1000,18 @@ def test_a_company_policy_that_lists_no_unplanned_label_makes_every_card_planned
 
     assert row(document, SATURDAY, "TS-9")["unplanned"] is False
     assert day_of(document, SATURDAY)["planned_minutes"] == 60
+
+
+def test_a_corrected_overnight_interval_reports_each_day_with_its_own_hours(world, capsys):
+    world.tracker()
+    write_log(
+        mark("start", "TS-1", WEDNESDAY, "16:42"),
+        mark("stop", "TS-1", THURSDAY, "15:57"),
+    )
+    run(capsys, "time", "stop", "TS-1", "--at", f"{WEDNESDAY} 18:30")
+    run(capsys, "time", "start", "TS-1", "--at", f"{THURSDAY} 10:30")
+
+    _, document, _ = report(capsys, "--from", WEDNESDAY, "--to", THURSDAY)
+
+    assert row(document, WEDNESDAY, "TS-1")["sources"]["marked"] == 108
+    assert row(document, THURSDAY, "TS-1")["sources"]["marked"] == 327

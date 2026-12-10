@@ -8,7 +8,10 @@ import sys
 from ws import userconfig
 
 REF_HELP = "Card ref, like TS-123."
-AT_HELP = "Today at this local time (HH:MM) instead of now; never in the future."
+AT_HELP = (
+    'Local time instead of now: HH:MM (today) or "YYYY-MM-DD HH:MM" (a past day); '
+    "never in the future."
+)
 
 
 def _print(document: dict) -> None:
@@ -82,7 +85,7 @@ def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") 
         "open changes nothing.",
     )
     start.add_argument("ref", metavar="REF", help=REF_HELP)
-    start.add_argument("--at", metavar="HH:MM", help=AT_HELP)
+    start.add_argument("--at", metavar="WHEN", help=AT_HELP)
     start.set_defaults(handler=_start)
 
     stop = commands.add_parser(
@@ -91,7 +94,7 @@ def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") 
         "the start is refused.",
     )
     stop.add_argument("ref", nargs="?", metavar="REF", help=REF_HELP)
-    stop.add_argument("--at", metavar="HH:MM", help=AT_HELP)
+    stop.add_argument("--at", metavar="WHEN", help=AT_HELP)
     stop.set_defaults(handler=_stop)
 
     status = commands.add_parser(

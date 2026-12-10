@@ -1,6 +1,6 @@
 # ruff: noqa: F811
 import json
-from datetime import datetime
+from datetime import date, datetime
 
 import pytest
 from time_helpers import (  # noqa: F401
@@ -329,3 +329,109 @@ def test_the_log_folder_follows_the_data_dir_override(world, tmp_path, monkeypat
     monkeypatch.setenv("WS_DATA_DIR", str(tmp_path / "elsewhere"))
 
     assert timelog.timelog_dir() == tmp_path / "elsewhere" / "timelog"
+
+
+def test_at_accepts_a_past_day_and_a_clock_time_is_still_today(world, capsys):
+    code, document, _ = time_cmd(capsys, "start", "TS-1", "--at", "2026-11-25 16:42")
+
+    assert code == 0
+    assert document["at"] == "2026-11-25T16:42:00-03:00"
+    assert lines()[0]["at"] == "2026-11-25T16:42:00-03:00"
+
+
+@pytest.mark.parametrize("text", ["2026-11-27 18:01", "2026-11-28 09:00"])
+def test_a_past_day_form_in_the_future_is_refused(world, capsys, text):
+    code, _, err = time_cmd(capsys, "start", "TS-1", "--at", text)
+
+    assert code == 1
+    assert "future" in err
+
+
+@pytest.mark.parametrize("text", ["2026-11-25", "2026-13-01 10:00", "25/11/2026 10:00"])
+def test_a_malformed_day_form_is_refused(world, capsys, text):
+    code, _, err = time_cmd(capsys, "start", "TS-1", "--at", text)
+
+    assert code == 1
+    assert "YYYY-MM-DD HH:MM" in err
+
+
+def overnight():
+    write_log(
+        mark("start", "TS-1", "2026-11-25", "16:42"),
+        mark("stop", "TS-1", "2026-11-26", "15:57"),
+    )
+
+
+def test_a_stop_and_a_start_in_the_past_split_an_overnight_interval(world, capsys):
+    overnight()
+
+    code, stopped, _ = time_cmd(capsys, "stop", "TS-1", "--at", "2026-11-25 18:30")
+    code2, started, _ = time_cmd(capsys, "start", "TS-1", "--at", "2026-11-26 10:30")
+
+    assert (code, code2) == (0, 0)
+    assert stopped["stopped"] == [
+        {"card": "TS-1", "start": "2026-11-25T16:42:00-03:00", "minutes": 108}
+    ]
+    assert started["action"] == "started"
+    events = timelog.read(date(2026, 11, 25), date(2026, 11, 27))[0]
+    intervals, opened = timelog.replay(events)
+    assert opened == {}
+    assert [(item.start.isoformat(), item.end.isoformat()) for item in intervals] == [
+        ("2026-11-25T16:42:00-03:00", "2026-11-25T18:30:00-03:00"),
+        ("2026-11-26T10:30:00-03:00", "2026-11-26T15:57:00-03:00"),
+    ]
+    assert len(lines()) == 4
+
+
+def test_the_state_checked_is_the_one_at_that_moment(world, capsys):
+    overnight()
+
+    _, document, _ = time_cmd(capsys, "start", "TS-1", "--at", "2026-11-25 17:00")
+    assert document["action"] == "none"
+    assert document["since"] == "2026-11-25T16:42:00-03:00"
+
+    _, document, _ = time_cmd(capsys, "stop", "TS-1", "--at", "2026-11-26 16:30")
+    assert document["action"] == "none"
+    assert document["notes"] == ["TS-1 is not open"]
+    assert len(lines()) == 2
+
+
+def test_a_stop_before_a_start_that_comes_later_is_refused_and_writes_nothing(world, capsys):
+    write_log(mark("start", "TS-1", "2026-11-26", "10:00"))
+
+    code, document, err = time_cmd(capsys, "stop", "TS-1", "--at", "2026-11-25 18:00")
+
+    assert (code, document) == (1, None)
+    assert "before its start" in err
+    assert len(lines()) == 1
+
+
+def test_a_stop_without_a_ref_also_refuses_a_card_that_opens_later(world, capsys):
+    write_log(mark("start", "TS-1", "2026-11-25", "09:00"), mark("start", "TS-2", TODAY, "10:00"))
+
+    code, _, err = time_cmd(capsys, "stop", "--at", "2026-11-25 12:00")
+
+    assert code == 1
+    assert "TS-2" in err
+    assert len(lines()) == 2
+
+
+def test_a_stop_of_today_over_an_interval_of_another_day_carries_a_note(world, capsys):
+    write_log(mark("start", "TS-1", "2026-11-26", "16:42"))
+
+    _, document, _ = time_cmd(capsys, "stop", "TS-1")
+
+    assert document["action"] == "stopped"
+    (note,) = document["notes"]
+    assert "crosses midnight" in note
+    assert 'ws time stop TS-1 --at "2026-11-26 HH:MM"' in note
+    assert 'ws time start TS-1 --at "2026-11-27 HH:MM"' in note
+    assert len(lines()) == 2
+
+
+def test_a_stop_in_the_same_day_has_no_note(world, capsys):
+    time_cmd(capsys, "start", "TS-1", "--at", "09:00")
+
+    _, document, _ = time_cmd(capsys, "stop", "TS-1")
+
+    assert document["notes"] == []

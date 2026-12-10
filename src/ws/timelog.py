@@ -270,12 +270,18 @@ def clip(item: Interval, day: date) -> Interval | None:
     return Interval(item.card, begin, end, item.source) if begin < end else None
 
 
-def parse_clock(text: str, now: datetime) -> datetime:
-    """`HH:MM` as today at that local time; never later than `now`."""
-    found = CLOCK.fullmatch(text.strip())
-    if not found:
-        raise TimeRefused(f"--at must be HH:MM, got {text!r}")
-    at = now.replace(hour=int(found.group(1)), minute=int(found.group(2)), second=0)
+def parse_at(text: str, now: datetime) -> datetime:
+    """`HH:MM` as today at that local time, or `YYYY-MM-DD HH:MM` as that local day and time;
+    never later than `now`."""
+    text = text.strip()
+    found = CLOCK.fullmatch(text)
+    if found:
+        at = now.replace(hour=int(found.group(1)), minute=int(found.group(2)), second=0)
+    else:
+        try:
+            at = datetime.strptime(text, "%Y-%m-%d %H:%M").astimezone()
+        except ValueError:
+            raise TimeRefused(f"--at must be HH:MM or YYYY-MM-DD HH:MM, got {text!r}") from None
     if at > now:
         raise TimeRefused(f"--at {text} is in the future; time is only marked as it happened")
     return at
@@ -286,17 +292,29 @@ def _check_ref(ref: str) -> None:
         raise TimeRefused(f"{ref!r} is not a card ref like TS-123")
 
 
-def _state(at: datetime) -> dict[str, datetime]:
-    events, _ = read(at.date(), at.date())
+def open_cards() -> dict[str, datetime]:
+    """The cards open now, with the time they opened."""
+    now = _now()
+    events, _ = read(now.date(), now.date())
     return replay(events)[1]
 
 
+def _state(at: datetime, now: datetime) -> tuple[dict[str, datetime], dict[str, datetime]]:
+    """The cards open at `at` (the events up to then), and the ones open only later."""
+    events, _ = read(at.date(), now.date())
+    before = replay([item for item in events if item.at <= at])[1]
+    after = replay(events)[1]
+    return before, {card: begin for card, begin in after.items() if card not in before}
+
+
 def start(ref: str, at_text: str | None = None) -> dict:
-    """Open an interval for the card; a card already open is left as it is, with a note."""
+    """Open an interval for the card at `--at` (now when absent). A card already open at that
+    moment is left as it is, with a note; the log is only appended to, and an earlier time slots
+    in by its `at` when the log is read."""
     _check_ref(ref)
     now = _now()
-    at = parse_clock(at_text, now) if at_text is not None else now
-    opened = _state(at)
+    at = parse_at(at_text, now) if at_text is not None else now
+    opened, _ = _state(at, now)
     if ref in opened:
         return {
             "version": VERSION,
@@ -309,14 +327,23 @@ def start(ref: str, at_text: str | None = None) -> dict:
     return {"version": VERSION, "action": "started", "card": ref, "at": at.isoformat()}
 
 
+def _crossing_note(card: str, begin: datetime, at: datetime) -> str:
+    return (
+        f"{card} was open since {begin.isoformat()}, so the interval crosses midnight; if the work "
+        f'stopped earlier, run: ws time stop {card} --at "{begin:%Y-%m-%d} HH:MM" and, if it '
+        f'resumed later, ws time start {card} --at "{at:%Y-%m-%d} HH:MM"'
+    )
+
+
 def stop(ref: str | None = None, at_text: str | None = None) -> dict:
-    """Close the card's open interval, or every open one without a card. A stop before the
-    start is refused and nothing is written."""
+    """Close the card's interval open at `--at`, or every one open then without a card. A stop
+    before a start of the same card that is not open yet is refused and nothing is written. A stop
+    of today that closes an interval opened on another day carries a note."""
     if ref is not None:
         _check_ref(ref)
     now = _now()
-    at = parse_clock(at_text, now) if at_text is not None else now
-    opened = _state(at)
+    at = parse_at(at_text, now) if at_text is not None else now
+    opened, later = _state(at, now)
     notes = []
     if ref is None:
         targets = sorted(opened)
@@ -327,17 +354,17 @@ def stop(ref: str | None = None, at_text: str | None = None) -> dict:
     else:
         targets = []
         notes.append(f"{ref} is not open")
-    for card in targets:
-        if at < opened[card]:
-            raise TimeRefused(
-                f"{card}: --at {at.strftime('%H:%M')} is before its start "
-                f"({opened[card].isoformat()})"
-            )
+    for card in sorted(later) if ref is None else [ref] if ref in later else []:
+        raise TimeRefused(
+            f"{card}: --at {at.strftime('%H:%M')} is before its start ({later[card].isoformat()})"
+        )
     closed = []
     for card in targets:
         append({"event": "stop", "card": card, "at": at.isoformat(), "source": "manual"}, at)
         minutes = round((at - opened[card]).total_seconds() / 60)
         closed.append({"card": card, "start": opened[card].isoformat(), "minutes": minutes})
+        if at.date() == now.date() and opened[card].date() != at.date():
+            notes.append(_crossing_note(card, opened[card], at))
     return {
         "version": VERSION,
         "action": "stopped" if closed else "none",
