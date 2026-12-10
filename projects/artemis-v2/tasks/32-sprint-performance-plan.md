@@ -63,7 +63,7 @@ card permite, esforço padrão; sobe um nível se voltar com defeito que o agent
 | P11 | D43: remessa automática, duplicado fora do total e remessa presa com alerta | 13-d43 5.5.1-2 | cessão | P10 (arquivo) | 2 | sonnet |
 | P12 | D43: troca de gatilho ou de agrupamento, com os avisos | 13-d43 5.6 | cessão, BFF, front | P20 (arquivo) | 3 | sonnet |
 | P13 | D43: lote vazio pelo `descartado` e travas do fechamento | 13-d43 5.7-5.8 | cessão | P11 (arquivo) | 2 | sonnet |
-| P14 | Card 3 da TS-5733: schema `totals`, interruptor, tabela de totais, listener, tarefa na réplica com cerca de LSN, conferência noturna, marca no fechamento do vigente, reenvio fechando o vigente antes | 04 8.3-8.7, seção 10 item 3 | cessão, argocd | aprovação | 5 | opus |
+| P14 | Card 3 da TS-5733: schema `totals`, interruptor, tabela de totais, listener, tarefa na réplica com a cerca pela geração (a de LSN não roda no Aurora, 10/12), conferência noturna, marca no fechamento do vigente, reenvio fechando o vigente antes | 04 8.3-8.7, seção 10 item 3 | cessão, argocd | aprovação | 5 | opus |
 | P15 | Card 4 da TS-5733: invalidação nos caminhos da seção 5, carga inicial, leitura na L1 e na L3 pela D46 (d) | 04 8.2-8.7, 8.9 item 4 | cessão | P14 | 5 | opus |
 | P16 | Card 4b: L3 do 1901, consulta reescrita (começa medindo a leitura em ordem) | 04 seção 10 item 4b | cessão | P15 | 3 | opus |
 | P17 | Card 5: remessas do lote paginadas, escopo "indisponível" na L3 | 04 seção 10 item 5 | cessão, BFF, front | P15 (mesmo deploy) | 3 | sonnet |
@@ -122,6 +122,12 @@ Uma cabeça só. Cada card com migration sai da branch do anterior (empilhada po
 
 No fim de cada onda: o controlador revisa, junta as branches e roda a suíte; o Pietro revisa o diff por
 card e commita.
+
+**Mudou em 10/12 (Pietro):** as ondas 2 a 4 saem juntas, com cada raia encadeada (o card seguinte sai
+na hora em que o anterior entrega), e o controlador commita cada entrega depois da própria revisão e da
+suíte; o Pietro revisa no PR da release. A raia A segue em fila no `refact.py`, salvo a P14b, que roda
+junto com a P4 em funções diferentes. Feitos até 10/12: P1, P2, P3, P14a, P18, P19 e P20; a P14b ficou
+de fora da P14 e entrou nesta leva.
 
 ## Releases (proposta)
 

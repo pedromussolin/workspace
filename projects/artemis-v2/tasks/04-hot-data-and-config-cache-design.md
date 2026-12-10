@@ -13,9 +13,10 @@ Revisto em 08/12/2026 depois da revisão adversarial da 23a
 três casos bloqueavam (TA1 a TA3), e as correções estão em 8.1, 8.3, 8.4 e 8.7. Das quatro perguntas
 que ficaram com o Pietro (12a, 2 a 5), três foram respondidas na mesma noite e aplicadas em 09/12: a L1
 devolve até 20 remessas e o resto vem por rota paginada (2 (b)); o reenvio fecha o vigente antes (3
-(b)); as somas rodam na réplica, com a cerca de LSN (5 (b)). A 4 foi medida em 09/12 e, depois de um
-brainstorm, respondida com a (d): a L3 lê os números do lote e a recusa da administradora do que já
-está gravado, sem nada novo no total nem na tarefa (D46, 8.9).
+(b)); as somas rodam na réplica (5 (b)), com a cerca pela geração desde 10/12, porque a de LSN não
+roda no Aurora (8.4). A 4 foi medida em 09/12 e, depois de um brainstorm, respondida com a (d): a L3
+lê os números do lote e a recusa da administradora do que já está gravado, sem nada novo no total nem
+na tarefa (D46, 8.9).
 
 Aprovado pelo Pietro em 09/12/2026; quebra em cards no [plano da sprint](32-sprint-performance-plan.md).
 Linhas de código valem para `platform-cessao` `origin/master` **0dea9145c** (07/12/2026), salvo
@@ -400,11 +401,10 @@ soma (TA2, abaixo).
 **A tarefa, em três transações curtas (TA2):**
 1. **No primário:** lê a geração da linha, com commit. A linha já existe, criada pela marca do
    fechamento; na carga e na conferência, a tarefa a cria com `INSERT … ON CONFLICT DO NOTHING` e
-   commita antes de ler. Nunca `DO UPDATE` aqui: ele seguraria a linha. Lê também o ponto do WAL
-   (`pg_current_wal_lsn()`), para a cerca abaixo.
-2. **Na réplica:** espera a cerca de LSN e soma, só leitura, em blocos de ~50 mil pagamentos pelo `id`
-   dentro do lote (TA8), com a regra completa (cadeia do cadastro) e pelo índice do lote. Confere a
-   geração no primário entre os blocos e sai cedo se ela mudou. Cada bloco com `statement_timeout` de
+   commita antes de ler. Nunca `DO UPDATE` aqui: ele seguraria a linha.
+2. **Na réplica:** soma, só leitura, em blocos de ~50 mil pagamentos pelo `id` dentro do lote (TA8),
+   com a regra completa (cadeia do cadastro) e pelo índice do lote. Cada bloco lê também a geração do
+   total no mesmo comando (a cerca pela geração, abaixo) e sai cedo se ela mudou. Cada bloco com `statement_timeout` de
    480 s, a convenção da cessão (`refact.py:120`, `:632-634`), e o limite da tarefa pelo tamanho do
    lote. Loga um ERROR se a soma completa e a pelo índice divergirem (8.2).
 3. **No primário:** `UPDATE … WHERE geracao = :lida`, com commit, e só se o lote está fechado pela
@@ -430,13 +430,28 @@ decorator"). Vale para a tarefa do fechamento, a carga e a conferência (8.7).
   geração e o UPDATE ficam na conexão própria do primário (acima), fora do bloco. Ao fim de cada bloco,
   `db.session.rollback()` encerra a transação da réplica, como já faz a baixa das parcelas zeradas
   (`cessao/api/liquidacao/parcelas_zeradas.py:393-402`).
-- **A cerca de LSN:** antes de somar, a tarefa espera, com prazo, que `pg_last_wal_replay_lsn()` da
-  réplica passe do ponto lido no passo 1. Sem ela, uma exclusão já contada na geração lida, mas ainda
-  não aplicada na réplica, entraria na soma, e o passo 3 gravaria um total errado com a geração certa.
-  - Prazo esgotado (réplica atrasada): a tarefa sai sem somar e pede de novo, com o mesmo atraso; a
-    tela continua somando na hora [minha decisão].
+- **A cerca pela geração** (10/12; substitui a cerca de LSN): cada bloco lê, no mesmo comando da soma,
+  a geração do total na tabela do `totals`, logo no mesmo snapshot. A marca muda a geração na mesma
+  transação que muda o pagamento: quem vê a geração G vê os pagamentos de G. Sem cerca, uma exclusão já
+  contada na geração lida, mas ainda não aplicada na réplica, entraria na soma, e o passo 3 gravaria um
+  total errado com a geração certa.
+  - A cerca de LSN do desenho original não funciona em produção: a réplica é Aurora PostgreSQL 17.9, e
+    `pg_last_wal_replay_lsn()`, `pg_last_wal_receive_lsn()` e `pg_last_xact_replay_timestamp()` dão
+    erro "not supported for Aurora" (medido em 10/12). A troca foi a recomendação das duas revisões de
+    DBA da TS-6135.
+  - Geração do bloco igual à do passo 1: o bloco vale. Maior: a tarefa sai e pede de novo com a
+    geração nova. Menor ou linha ausente (réplica atrasada): soma o mesmo bloco de novo a cada 0,5 s,
+    por até 30 s; passado o prazo, sai e pede de novo, com o mesmo atraso e o mesmo teto de 10
+    tentativas; a tela continua somando na hora [minha decisão].
+  - Erro de banco que repetir não resolve (permissão negada no `totals` para o usuário da réplica,
+    por exemplo) termina o cálculo com um ERROR por lote, sem pedir de novo e sem derrubar a tarefa.
+    Por isso o usuário da réplica precisa de `USAGE` no schema e `SELECT` nas tabelas do `totals`
+    (seção 12).
   - Sem réplica configurada (sandbox ou local, `_replica_liberada`, `cessao/extensions.py:44-49`), o
-    bloco lê do primário, onde `pg_last_wal_replay_lsn()` devolve nulo: a cerca é pulada.
+    bloco lê do primário e a geração bate na primeira leitura.
+  - Medido em 10/12 na réplica, para os lotes de cessão (TS-6138), o bloco do maior lote de 7 dias
+    (31.961 contratos) com a geração no mesmo comando: o plano esperado, 31,8 s com o disco frio
+    (~1,0 ms por contrato), dentro dos 480 s do bloco.
 - **Consulta cancelada pela réplica:** a recuperação da réplica pode cancelar uma consulta longa que
   conflita com ela (`max_standby_streaming_delay`). Os blocos de ~50 mil ficam curtos também por isso;
   um bloco cancelado faz a tarefa sair e pedir de novo. **[H]** com que frequência: perguntar à DBA
@@ -537,7 +552,7 @@ RabbitMQ.
 
 - **Carga inicial:** a mesma tarefa de 8.4, por comando da cessão, nunca por migration. Calcula os
   lotes fechados (definição de 8.4) dos últimos 6 meses, do mais novo para o mais velho (T-R13), em
-  blocos com pausa, de madrugada, um lote por transação. A soma roda na réplica, com a cerca de LSN, e
+  blocos com pausa, de madrugada, um lote por transação. A soma roda na réplica, com a cerca pela geração, e
   a gravação no primário, como na tarefa (8.4). De madrugada mesmo assim: a réplica serve as telas.
   - Idempotente: recalcular um lote só regrava a linha dele, e o número de geração protege da corrida
     com a invalidação. Não precisa de foto do banco.
@@ -559,7 +574,7 @@ RabbitMQ.
      o pedido de recálculo. **[H]** custo: ~18 milhões de pagamentos em 30 dias a ~6,6 µs, perto de 2
      min.
      - Roda na réplica, e cada consulta lê a linha gravada e a recontagem juntas, na mesma foto do
-       banco: assim dispensa a cerca de LSN (uma exclusão pelo ORM e a marca do total chegam juntas,
+       banco: assim dispensa uma cerca à parte (uma exclusão pelo ORM e a marca do total chegam juntas,
        na mesma transação) e não acusa diferença só por atraso da réplica [minha decisão].
 
   Um INFO por execução com as contagens. A divergência entre a regra completa e o índice continua
@@ -818,7 +833,7 @@ Quebra da TS-5733, para o `task-shaping` e a gravação pelo `/card` com aprova�
    - o "reenviar lote" fechando o vigente antes do `to_pendente` (`reenviar_lote_liquidacao_task`,
      `tasks/liquidacao_lote.py:87-108`; 12a pergunta 3 (b)), porque toca o mesmo fechamento antes do
      envio (minha escolha);
-   - tarefa de cálculo em três transações e blocos, com a soma na réplica e a cerca de LSN (8.4), a
+   - tarefa de cálculo em três transações e blocos, com a soma na réplica e a cerca pela geração (8.4), a
      rota na cessão e a fila no `CELERY_WORKER_QUEUES` de um deployment (8.4);
    - conferência noturna com teto e o monitor (8.7), documentação, revisão da DBA.
 
@@ -894,7 +909,7 @@ Saíram desta lista:
   ([evidência](../evidence/totals-without-trigger-replica-2026-12-08.md)). No Datadog: p95 e erros por
   rota da cessão (8.1) em 7 dias, e os 504 das mesmas telas no BFF, refeitos antes de cada card.
 - **Na sandbox, antes de produção:**
-  - o tempo da tarefa de cálculo num lote grande, por bloco e no total, a espera da cerca de LSN e os
+  - o tempo da tarefa de cálculo num lote grande, por bloco e no total, a espera da cerca pela geração e os
     blocos cancelados pela recuperação da réplica (8.4), se a sandbox tiver réplica;
   - o tempo dos caminhos de 5 com o listener, contra sem ele: a rejeição da administradora, o
     "reenviar" e o apagamento legado;
@@ -928,7 +943,7 @@ Saíram desta lista:
   na carga, em madrugadas, e minutos por fechamento do 80, junto com as telas que já lê? Que jobs
   noturnos competem, e qual a janela? O `hot_standby_feedback` está ligado (consultas longas na réplica
   seguram a limpeza no primário)? Qual o `max_standby_streaming_delay` e o atraso típico da réplica,
-  para o prazo da cerca de LSN?
+  para o prazo da cerca pela geração?
 - Limite da tarefa: blocos de ~50 mil com `statement_timeout` de 480 s na réplica bastam, ou blocos
   menores (8.4)?
 - **Teto da L3 (D46 (d)):** 25 s por consulta na réplica, nas rotas da L3 e na do lote fake. Hoje
