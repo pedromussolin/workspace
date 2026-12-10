@@ -199,19 +199,19 @@ def mirror(
     if not gitops.is_ancestor(repo, env_ref, copy_ref):
         problems.append(f"{name}: {copy} does not contain origin/{env.branch}")
     from_env = {sha for sha, _ in gitops.commits(repo, f"{code_ref}..{env_ref}")}
-    merge_migration: str | None = None
+    merge_migrations: set[str] = set()
     for sha, subject in gitops.commits(repo, f"{code_ref}..{copy_ref}", merges=False):
         if sha in from_env:
             continue
-        if merge_migration is None:
-            merge_migration = _merge_migration(entry, sha)
-            if merge_migration is not None:
-                continue
+        merge_migration = _merge_migration(entry, sha)
+        if merge_migration is not None:
+            merge_migrations.add(merge_migration)
+            continue
         problems.append(f"{name}: {copy} has commits of its own: {sha[:7]} {subject}")
     differs = gitops.diff_names(repo, code_ref, copy_ref)
     env_files = set(gitops.diff_names(repo, base, env_ref))
     for path in differs:
-        if path not in env_files and path != merge_migration:
+        if path not in env_files and path not in merge_migrations:
             problems.append(
                 f"{name}: {copy} differs from {code} in {path}, which {env.branch} does not change"
             )

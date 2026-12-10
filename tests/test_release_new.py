@@ -356,6 +356,28 @@ def test_new_with_the_merge_migration_in_the_sdbx_is_ready(world, fixed_today, c
     assert repo["environments"]["sandbox"]["heads"] == ["eee000000005"]
 
 
+def test_new_accepts_a_second_merge_migration_for_new_heads(world, fixed_today, capsys):
+    _sandbox_migration(world)
+    _new(capsys)
+    sdbx = world.release_dir() / "repo-a-sdbx"
+    first = 'revision = "eee000000005"\ndown_revision = ("bbb000000002", "ddd000000004")\n'
+    _commit_in(world, sdbx, MERGE_MIGRATION, first, "chore(TS-101): junta as heads")
+    assert _new(capsys)[0] == 0
+    world.migration("repo-a", ONE, "fff000000006", "bbb000000002")
+    world.git("repo-a", "checkout", "-q", "master")
+    code, out, _ = _new(capsys)
+    assert code == 3
+    assert out["conflict"]["alembic_heads"] == ["eee000000005", "fff000000006"]
+    second = 'revision = "ggg000000007"\ndown_revision = ("eee000000005", "fff000000006")\n'
+    path = "migrations/versions/ggg.py"
+    _commit_in(world, sdbx, path, second, "chore(TS-101): junta as heads de novo")
+    code, out, _ = _new(capsys)
+    repo = _repo(out, "repo-a")
+    assert code == 0, repo["problems"]
+    assert repo["ready"] is True
+    assert repo["environments"]["sandbox"]["heads"] == ["ggg000000007"]
+
+
 def test_new_merge_migration_with_other_heads_is_a_problem(world, fixed_today, capsys):
     _sandbox_migration(world)
     _new(capsys)

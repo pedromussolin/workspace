@@ -89,7 +89,8 @@ gate: tell the user to read the README section "Release" and run `ws setup`.
      copy's worktree (`<repo><suffix>`) with one commit. It adds exactly one `.py` migration under the repo's
      `alembic` folder, with `down_revision` set to both heads, and a subject like `chore(TS-N): ...`.
      The rules refuse anything else in that commit. Then the user reruns
-     `ws release new DATE --env NAME`.
+     `ws release new DATE --env NAME`. A copy may need a second one later (a new include with a
+     migration): each merge migration joins exactly the heads just before it.
    - A single-branch repo that was already published and now has two includes stops with exit 2: the
      open PRs come from the task branch; the user decides how to move on.
    - Say which files each copy differs from the code branch in (`differs`) and why (what the

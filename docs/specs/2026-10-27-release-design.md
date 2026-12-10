@@ -274,7 +274,9 @@ order, idempotent (a step already done is skipped):
    `alembic_heads` and `message`, `files: []` and `merging: false`. There is no diff. The user
    adds one commit in the `-sdbx` worktree: exactly one `.py` migration under the repo's `alembic`
    folder, `down_revision` set to both heads, subject `chore(TS-N): ...`. The rules refuse
-   anything else in it. Then the user reruns `ws release new`.
+   anything else in it. Then the user reruns `ws release new`. A later include that adds a
+   migration can leave two heads again: the copy then takes one more merge migration commit,
+   each joining exactly the heads just before it.
 4. Run the rules below and print per repo: shape (`single` or `multi`), the code branch and its
    tip, commits ahead of `master`, the merged branches, whether an `-sdbx` exists and, if so, the
    files where it differs from the code branch, and `ready: true|false`.
