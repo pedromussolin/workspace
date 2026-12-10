@@ -248,3 +248,83 @@ def test_check_needs_no_valid_standup_table(env, capsys):
 
     assert main(["handoff", "check", str(path)]) == 1
     assert "problems" in capsys.readouterr().out
+
+
+def _log(env, *cards):
+    from datetime import datetime
+
+    from ws import timelog
+
+    for card in cards:
+        at = datetime.now().astimezone().replace(microsecond=0)
+        timelog.append(
+            {"event": "start", "card": card, "at": at.isoformat(), "source": "manual"}, at
+        )
+
+
+def test_new_closes_the_open_clocks_and_the_file_lists_them(env, capsys):
+    _log(env, "TS-2", "TS-1")
+
+    assert main(["handoff", "new", "demo", "--topic", "meu-tema", "--date", "2026-11-03"]) == 0
+
+    out = _json(capsys)
+    assert out["clocks_closed"] == ["TS-1", "TS-2"]
+    text = (env.data / "projects" / "demo" / "HANDOFF-20261103-meu-tema.md").read_text("utf-8")
+    assert "<!-- ws:clocks TS-1 TS-2 -->" in text
+    assert main(["time", "status"]) == 0
+    assert _json(capsys)["open"] == []
+
+
+def test_new_with_no_open_clock_lists_none_and_has_no_marker(env, capsys):
+    assert main(["handoff", "new", "demo", "--topic", "meu-tema", "--date", "2026-11-03"]) == 0
+
+    out = _json(capsys)
+    assert out["clocks_closed"] == []
+    text = (env.data / "projects" / "demo" / "HANDOFF-20261103-meu-tema.md").read_text("utf-8")
+    assert "Nenhum relógio estava aberto" in text
+    assert "ws:clocks" not in text
+
+
+def test_reopen_starts_the_listed_clocks_once(env, capsys):
+    _log(env, "TS-1", "TS-2")
+    main(["handoff", "new", "demo", "--topic", "meu-tema", "--date", "2026-11-03"])
+    path = _json(capsys)["path"]
+
+    assert main(["handoff", "reopen", path]) == 0
+    first = _json(capsys)
+    assert first["action"] == "reopened"
+    assert first["reopened"] == ["TS-1", "TS-2"]
+    main(["time", "status"])
+    assert [item["card"] for item in _json(capsys)["open"]] == ["TS-1", "TS-2"]
+    assert "<!-- ws:clocks-reopened TS-1 TS-2 at " in Path(path).read_text("utf-8")
+
+    main(["time", "stop"])
+    capsys.readouterr()
+    assert main(["handoff", "reopen", path]) == 0
+    second = _json(capsys)
+    assert second["action"] == "none" and second["reopened"] == []
+    main(["time", "status"])
+    assert _json(capsys)["open"] == []
+
+
+def test_the_state_refresh_keeps_the_clock_marker(env, capsys):
+    _log(env, "TS-1")
+    main(["handoff", "new", "demo", "--topic", "meu-tema", "--date", "2026-11-03"])
+    path = _json(capsys)["path"]
+
+    assert main(["handoff", "refresh", path]) == 0
+
+    assert "<!-- ws:clocks TS-1 -->" in Path(path).read_text("utf-8")
+
+
+def test_reopen_a_file_without_clocks_is_a_note(env, capsys):
+    main(["handoff", "new", "demo", "--topic", "meu-tema", "--date", "2026-11-03"])
+    path = _json(capsys)["path"]
+
+    assert main(["handoff", "reopen", path]) == 0
+    assert _json(capsys)["action"] == "none"
+
+
+def test_reopen_a_missing_file_exits_1(env, tmp_path, capsys):
+    assert main(["handoff", "reopen", str(tmp_path / "nope.md")]) == 1
+    assert "cannot read" in capsys.readouterr().err

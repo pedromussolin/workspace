@@ -21,6 +21,10 @@
 
 <o que só ele pode fazer; apague se não houver>
 
+## Relógios de tempo
+
+{{relogios}}
+
 ## Estado dos repositórios
 
 <!-- ws:state:begin: gerado por ws handoff; para atualizar, ws handoff refresh -->

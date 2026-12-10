@@ -635,8 +635,64 @@ def _replace_state(text: str, block: str) -> str:
     return STATE_BLOCK.sub(lambda _: block, text, count=1)
 
 
+CLOCKS = re.compile(r"<!-- ws:clocks(-reopened)? ((?:[A-Z][A-Z0-9_]*-[0-9]+ ?)+)(?:at [^>]*)?-->")
+
+
+def render_clocks(cards: list[str]) -> str:
+    """The "Relógios de tempo" body: the cards whose clock was closed, behind a marker that
+    `reopen_clocks` reads."""
+    if not cards:
+        return "Nenhum relógio estava aberto ao escrever este handoff."
+    listed = "\n".join(f"- {card}" for card in cards)
+    return (
+        "Fechados ao escrever este handoff; `ws handoff reopen <arquivo>` os reabre quando o "
+        f"trabalho recomeçar:\n\n{listed}\n<!-- ws:clocks {' '.join(cards)} -->"
+    )
+
+
+def reopen_clocks(path: Path, reopen, now: datetime) -> dict:
+    """Reopens, with `reopen(card)`, the clocks the file lists as closed, once: the marker then
+    becomes `ws:clocks-reopened` with the time, so a second run does nothing."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as error:
+        raise HandoffError(f"cannot read {path}: {error}") from None
+    found = CLOCKS.search(text)
+    if not found:
+        return {
+            "file": _tilde(path),
+            "action": "none",
+            "reopened": [],
+            "notes": ["no clocks listed"],
+        }
+    cards = found.group(2).split()
+    if found.group(1):
+        return {
+            "file": _tilde(path),
+            "action": "none",
+            "reopened": [],
+            "notes": [f"the clocks were already reopened: {' '.join(cards)}"],
+        }
+    results = [reopen(card) for card in cards]
+    marker = f"<!-- ws:clocks-reopened {' '.join(cards)} at {now.isoformat(timespec='seconds')} -->"
+    path.write_text(text[: found.start()] + marker + text[found.end() :], encoding="utf-8")
+    return {
+        "file": _tilde(path),
+        "action": "reopened",
+        "reopened": [item["card"] for item in results if item["action"] == "started"],
+        "notes": [note for item in results for note in item.get("notes", [])],
+    }
+
+
 def new_handoff(
-    slug: str, topic: str, day: date, collected: dict, *, root: Path, data_dir: Path
+    slug: str,
+    topic: str,
+    day: date,
+    collected: dict,
+    *,
+    root: Path,
+    data_dir: Path,
+    clocks: list[str] | None = None,
 ) -> Path:
     """Creates `HANDOFF-YYYYMMDD-<topic>.md` (mode 600) in the project's private folder (700)."""
     if not SLUG_PATTERN.fullmatch(slug):
@@ -656,7 +712,9 @@ def new_handoff(
         template = (root / "templates" / "handoff.md").read_text(encoding="utf-8")
     except OSError as error:
         raise HandoffError(f"cannot read the template: {error}") from None
-    filled = template.replace("{{data}}", day.strftime("%d/%m/%Y"))
+    filled = template.replace("{{data}}", day.strftime("%d/%m/%Y")).replace(
+        "{{relogios}}", render_clocks(clocks or [])
+    )
     text = _replace_state(filled, render_state(collected))
     if not folder.exists():
         folder.mkdir(parents=True)

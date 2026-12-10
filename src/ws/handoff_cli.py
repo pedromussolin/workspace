@@ -3,10 +3,10 @@
 import argparse
 import json
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
-from ws import config, handoff, userconfig
+from ws import config, handoff, timelog, userconfig
 
 
 def _day(value: str) -> date:
@@ -44,6 +44,13 @@ def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") 
     refresh.add_argument("file", type=Path)
     refresh.add_argument("--diff", action="store_true", help="write nothing, print what changed")
     refresh.set_defaults(handler=_cmd_refresh)
+
+    reopen = commands.add_parser(
+        "reopen",
+        help="Reopen the time clocks a handoff file closed; it does nothing the second time.",
+    )
+    reopen.add_argument("file", type=Path)
+    reopen.set_defaults(handler=_cmd_reopen)
 
     verdict = commands.add_parser(
         "check", help="JSON verdict on a handoff file; exit 0 when ok, 1 otherwise."
@@ -84,6 +91,7 @@ def _cmd_new(args: argparse.Namespace) -> int:
     if isinstance(collected, int):
         return collected
     try:
+        clocks = sorted(timelog.open_cards())
         path = handoff.new_handoff(
             args.slug,
             args.topic,
@@ -91,8 +99,10 @@ def _cmd_new(args: argparse.Namespace) -> int:
             collected,
             root=config.repo_root(),
             data_dir=config.data_dir(),
+            clocks=clocks,
         )
-    except (handoff.HandoffError, OSError) as error:
+        closed = timelog.stop() if clocks else {"stopped": [], "notes": []}
+    except (handoff.HandoffError, timelog.TimeRefused, OSError) as error:
         print(f"ws handoff new: {error}", file=sys.stderr)
         return 1
     summary = {
@@ -100,8 +110,22 @@ def _cmd_new(args: argparse.Namespace) -> int:
         "repos": len(collected["repos"]),
         "prs": len(collected["prs"]),
         "warnings": collected["warnings"],
+        "clocks_closed": [item["card"] for item in closed["stopped"]],
+        "notes": closed["notes"],
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_reopen(args: argparse.Namespace) -> int:
+    try:
+        result = handoff.reopen_clocks(
+            args.file, lambda card: timelog.start(card), datetime.now().astimezone()
+        )
+    except (handoff.HandoffError, timelog.TimeRefused, OSError) as error:
+        print(f"ws handoff reopen: {error}", file=sys.stderr)
+        return 1
+    print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 
 

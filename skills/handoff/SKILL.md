@@ -32,7 +32,8 @@ their yes. Never start it without the user's word and never compact.
    committed, stashed or pushed to save work: the state block shows what is uncommitted.
 3. **Create the file.** `ws handoff new <slug> --topic <tema>` (the topic is lowercase words joined
    by hyphens, at most 40 characters; `--date YYYY-MM-DD` only for another day). It prints the
-   path, how many repos and PRs it found, and any warnings (read them: a failed `gh` means the PR
+   path, how many repos and PRs it found, the time clocks it closed (`clocks_closed`; the file lists
+   them in "Relógios de tempo"), and any warnings (read them: a failed `gh` means the PR
    table is empty for a reason). It refuses an existing file; pick another topic.
 4. **Write the prose** in the file with Edit, keeping the template's shape:
    - the line under the title: why the chat stopped and how to read the file, in 1 to 3 lines;
@@ -74,6 +75,9 @@ with the user naming the file. When the user's request continues one:
    worktrees and PRs since the file was written (a branch that moved, a PR merged, a worktree
    gone). Report that to the user before acting; `no changes` means the state is as written.
 3. Continue from `## Ordem sugerida ao retomar`.
+4. When the work restarts (not while only reading), run `ws handoff reopen <file>`: it reopens the
+   time clocks the file lists, once. If the user resumes on another day or says they started at a
+   time, mark it with `ws time start TS-N --at "YYYY-MM-DD HH:MM"` instead of the command.
 
 When the user says a handoff is finished, write `Status: encerrado` on its second line: the hook
 stops listing it. If the request does not continue any handoff, ignore the pointer.
