@@ -12,6 +12,15 @@ Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do hi
 
 ### 10/12/2026
 
+**Passagem de chat (10/12, fim da tarde, fila da sprint):** retomar pela passagem privada
+`~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261210-fila-da-sprint-sete-entregas.md`,
+que substitui a de 10/12 à tarde.
+- **Ondas 2 a 4 juntas (Pietro):** entregues e commitadas (local, sem push) P14b (TS-6135), P15
+  (TS-5733), P4 (TS-6125), P5 (TS-6126), P12 na cessão e no BFF (TS-6133) e P13 (TS-6134), cada uma
+  com a suíte inteira passando; o controlador commita sem a revisão do Pietro até 15/12.
+- **Réplica:** os avulsos do dia da rodada por horário caíram de 255 s para 0,7 s no produto 80.
+- **Release da sandbox:** P4, P5, P14b e TS-6133 entram na release dos PRs ainda abertos.
+
 **Passagem de chat (10/12, tarde, performance):** retomar pela passagem privada
 `~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261210-release-sandbox-cerca-pela-geracao.md`,
 que substitui a de 09/12.
@@ -907,9 +916,9 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 2. **Linha do 1043:** conferir o fechamento pela operação e atualizar as evidências.
 3. **4, 81 e 1406:** validados em 03/12. Falta medir a diferença publicado × entrou no lote (D9)
    nos quatro.
-4. **Performance** (passagem `HANDOFF-20261210-release-sandbox-cerca-pela-geracao.md`): depois do
-   merge dos PRs da sandbox, o PR do argocd do worker dos totais e os 7 cards em "Em validação";
-   então a próxima onda do plano 32 (P4, P15, P6), até 5 agentes, até 15/12.
+4. **Performance** (passagem `HANDOFF-20261210-fila-da-sprint-sete-entregas.md`): juntar P4, P5,
+   P14b e TS-6133 na release da sandbox; seguir a fila do plano 32 (P6, P8, P17, front da TS-6133),
+   até 5 agentes, até 15/12.
 5. **Card do beat:** continua parado.
 6. **Depois:** cards da migration (`idle_in_transaction_session_timeout`, `lock_timeout`,
    `pg_blocking_pids`); janela de 24/11 (GDM-374, TS-5925, Parte A, C2); D42, D43, B31, DBA,
