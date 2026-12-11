@@ -20,8 +20,9 @@ Uma tarefa por arquivo em `tasks/`, com o prefixo `NN-` e um nome curto em ingl�
 <!-- ws:items -->
 | # | Tarefa | Card | Tipo | Responsável | Status |
 |---|---|---|---|---|---|
+| 01 | [[SITE] - Banner animado, menu de acessibilidade e alto contraste](tasks/01-site-hero-and-accessibility.md) | TS-6161 | Melhoria | dev-ae95329f82 | em andamento |
 <!-- /ws:items -->
 
 ## Situação
 
-Nenhuma tarefa avulsa por enquanto (26/10/2026).
+Uma tarefa avulsa em andamento: a 01, banner e menu de acessibilidade do site (11/12/2026).
