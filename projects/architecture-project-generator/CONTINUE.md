@@ -44,7 +44,7 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
 - Passagem para o chat da execução: `~/.local/share/workspace/projects/architecture-project-generator/HANDOFF-20261211-execucao-passo-1-esqueleto.md`.
 
 11/12/2026, execução do passo 1 por subagentes:
-- O registro da execução (modelos por tarefa, varredura prévia do plano e as decisões R1 a R10
+- O registro da execução (modelos por tarefa, varredura prévia do plano e as decisões R1 a R15
   sobre conflitos do plano) está em `.superpowers/sdd/2026-12-11-step-1-skeleton/progress.md`,
   dentro do repo e fora do git.
 - Tarefa 1 (ferramentas do Python, `scripts/check`): revisada e na `main` em `895a462`, com push.
@@ -56,11 +56,19 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
   revisão achou que uma falha comum no meio da gravação deixava o modelo trocado sem o banco e o
   registro até a próxima operação; agora a gravação é desfeita na hora (decisão R12 no registro da
   execução).
-- Tarefa 6 (registro de operações e limites com fonte) em execução.
+- Tarefa 6 (registro de operações e limites com fonte): na `main` em `3daac09`. A revisão pediu
+  que um erro interno de operação também fique no registro (R14).
+- Tarefa 7 (operações de parede, pilar, shaft, ambiente e porta): na `main` em `05e1fc8`, com
+  push; 136 testes. A revisão achou que apagar aceitava qualquer id, até o do pavimento, e que uma
+  porta em parede fixa podia sair pela IA; os dois foram corrigidos (R15).
+- Pergunta aberta para o passo 4 (O1 no registro): se a regra "não mexer em parede encostada em
+  elemento fixo" vale também para as paredes estruturais, ou só para pilares e shafts.
+- Passagem para um chat novo, que retoma da tarefa 8: `~/.local/share/workspace/projects/architecture-project-generator/HANDOFF-20261211-execucao-passo-1-tarefa-8.md`.
 
 ## Branches e worktrees
 
-- `architecture-project-generator`: `main` em `1d60126`, igual a `origin/main`.
+- `architecture-project-generator`: `main` em `05e1fc8`, igual a `origin/main`; nenhum worktree
+  de agente aberto.
 - Worktrees dos agentes em `~/.local/share/workspace/projects/architecture-project-generator/worktrees/task-N`,
   branch `agent/task-N`; cada um é removido depois que a tarefa entra na `main`.
 - Dados locais, fora do git, em `~/.local/share/workspace/projects/architecture-project-generator/`:
@@ -71,6 +79,6 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
 
 ## Próximo passo
 
-Revisar a tarefa 6 quando o agente terminar, juntar na `main` e seguir para a tarefa 7 (operações
-de parede, pilar, shaft, ambiente e porta), pelo registro da execução. Antes da tarefa 11, o usuário instala o mise. Em paralelo: ler o
-contrato e tirar dele a data-limite das alterações.
+Num chat novo, continuar do handoff da tarefa 8: despachar a tarefa 8 (geradores SVG e glb) com a
+R7 do registro da execução e seguir até a 12, depois a revisão final. Antes da tarefa 11, o usuário
+instala o mise. Em paralelo: ler o contrato e tirar dele a data-limite das alterações.
