@@ -10,6 +10,16 @@ Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do hi
 
 ## Onde parei
 
+### 11/12/2026
+
+**Passagem de chat (11/12, fim do dia, release na sandbox):** retomar pela passagem privada
+`~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261211-release-sandbox-p10-e-raia-das-telas.md`,
+que substitui a de 10/12.
+- **Release 20261214, só as cópias da sandbox publicadas:** cessão com P1-P6, P8-P10, P12-P17;
+  BFF e front com a recarga do cache e a troca do fechamento (TS-6140 e TS-6133). Suítes sem falha.
+- **Busca no diálogo de CNAB:** no lote de uma remessa por pagamento, só o `proc_id` inteiro (Pietro).
+- **Falta:** P11, P7 e a raia das telas (BFF e front de P6, P9, P17 e o front da P8).
+
 ### 10/12/2026
 
 **Passagem de chat (10/12, fim da tarde, fila da sprint):** retomar pela passagem privada
@@ -916,9 +926,9 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 2. **Linha do 1043:** conferir o fechamento pela operação e atualizar as evidências.
 3. **4, 81 e 1406:** validados em 03/12. Falta medir a diferença publicado × entrou no lote (D9)
    nos quatro.
-4. **Performance** (passagem `HANDOFF-20261210-fila-da-sprint-sete-entregas.md`): juntar P4, P5,
-   P14b e TS-6133 na release da sandbox; seguir a fila do plano 32 (P6, P8, P17, front da TS-6133),
-   até 5 agentes, até 15/12.
+4. **Performance** (passagem `HANDOFF-20261211-release-sandbox-p10-e-raia-das-telas.md`): depois dos
+   merges da sandbox, tags e argocd; P11 e o agente de BFF da raia das telas, depois o front e a P7,
+   até 15/12.
 5. **Card do beat:** continua parado.
 6. **Depois:** cards da migration (`idle_in_transaction_session_timeout`, `lock_timeout`,
    `pg_blocking_pids`); janela de 24/11 (GDM-374, TS-5925, Parte A, C2); D42, D43, B31, DBA,
