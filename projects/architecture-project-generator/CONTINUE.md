@@ -51,11 +51,16 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
 - Tarefas 2 (acesso ao IFC) e 3 (banco), feitas em paralelo: revisadas e na `main` em `7caba67`,
   com push. A revisão da 2 pediu dois testes a mais (parede girada e filtro de elementos), já
   feitos. 15 testes passando.
-- Tarefa 4 (pasta do projeto e registro de operações) em execução.
+- Tarefa 4 (pasta do projeto e registro de operações): revisada e na `main` em `1c10933`.
+- Tarefa 5 (transação, desfazer e recuperação): na `main` em `1d60126`, com push; 53 testes. A
+  revisão achou que uma falha comum no meio da gravação deixava o modelo trocado sem o banco e o
+  registro até a próxima operação; agora a gravação é desfeita na hora (decisão R12 no registro da
+  execução).
+- Tarefa 6 (registro de operações e limites com fonte) em execução.
 
 ## Branches e worktrees
 
-- `architecture-project-generator`: `main` em `7caba67`, igual a `origin/main`.
+- `architecture-project-generator`: `main` em `1d60126`, igual a `origin/main`.
 - Worktrees dos agentes em `~/.local/share/workspace/projects/architecture-project-generator/worktrees/task-N`,
   branch `agent/task-N`; cada um é removido depois que a tarefa entra na `main`.
 - Dados locais, fora do git, em `~/.local/share/workspace/projects/architecture-project-generator/`:
@@ -66,6 +71,6 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
 
 ## Próximo passo
 
-Revisar a tarefa 4 quando o agente terminar, juntar na `main` e seguir para a tarefa 5
-(transação, desfazer e recuperação), pelo registro da execução. Antes da tarefa 11, o usuário instala o mise. Em paralelo: ler o
+Revisar a tarefa 6 quando o agente terminar, juntar na `main` e seguir para a tarefa 7 (operações
+de parede, pilar, shaft, ambiente e porta), pelo registro da execução. Antes da tarefa 11, o usuário instala o mise. Em paralelo: ler o
 contrato e tirar dele a data-limite das alterações.
