@@ -24,10 +24,24 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
 - O teste de um dia (modelo IFC sem Blender, regras, planta SVG cotada, 3D em glb, cópia IFC 2x3,
   git SHA-256) passou nos 7 itens. O resultado e as surpresas da API 0.9 estão na seção 10 do
   `3-sintese.md`. Falta abrir o visualizador num navegador e o IFC no Bonsai.
+- Passagem para um chat novo: `~/.local/share/workspace/projects/architecture-project-generator/HANDOFF-20261211-desenho-app-arquitetura.md`.
+
+11/12/2026, à tarde: primeiro commit do repo, com push na `main`.
+- O documento de desenho está em
+  `docs/superpowers/specs/2026-12-11-architecture-app-design.md`. Passou pela verificação de um
+  construtor: 12 perguntas, das quais 8 foram resolvidas no documento como decisão minha e
+  marcadas "design call", e 4 foram respondidas pelo usuário.
+- As respostas do usuário: ele desenha no visualizador, com edições simples feitas como
+  operações, e a importação de edições do Bonsai fica para depois; idioma; ferramentas (P3); regras
+  de IA no modelo do workspace (P4).
+- O repo tem os ADRs 0001 a 0009 em `docs/adr/`. O 0003 (dados ao lado do IFC) e o 0007 (nível
+  limitado pelos dados) estão como `proposed` até a aprovação.
+- O repo tem também o README, o `AGENTS.md` (regras com a forma de verificação) e o `CLAUDE.md`.
+- O desenho aguarda a aprovação do usuário.
 
 ## Branches e worktrees
 
-- `architecture-project-generator`: `main`, sem commits, acompanhando `origin/main`; sem worktrees.
+- `architecture-project-generator`: `main` em `128966f`, igual a `origin/main`; sem worktrees.
 - Dados locais, fora do git, em `~/.local/share/workspace/projects/architecture-project-generator/`:
   - `debate-20261211/`: contexto, relatórios e síntese;
   - `spike-ifc/`: teste descartável, com `pyproject.toml` próprio;
@@ -36,8 +50,7 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
 
 ## Próximo passo
 
-Ler o `REPORT.md` em `spike-ifc/` e mostrar o resultado ao usuário. Se o teste passar: escrever o
-documento de desenho no repo (`docs/superpowers/specs/`) e os ADRs em `docs/adr/` a partir do
-`3-sintese.md`, pedir a aprovação e depois fazer o plano de implementação. O primeiro commit do repo
-é esse esqueleto. Se algum item falhar, principalmente a planta SVG cotada, levar a decisão ao
-usuário antes do desenho.
+O usuário lê o documento de desenho e aprova ou pede mudanças. Na aprovação, os ADRs 0003 e 0007
+passam a `accepted` e a P2 vai para "Tomadas". Depois vem o plano de implementação
+(`superpowers:writing-plans`) em `docs/superpowers/plans/`, começando pelo passo 1 da ordem de
+construção (esqueleto). Em paralelo: ler o contrato e tirar dele a data-limite das alterações.

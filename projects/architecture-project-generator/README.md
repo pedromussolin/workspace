@@ -33,5 +33,5 @@ Uma tarefa por arquivo em `tasks/`; esta tabela é o índice, preenchida por `ws
 começa num chat aberto dentro do repo.
 
 11/12/2026: produto e estrutura decididos. A proposta de arquitetura saiu de um debate de três
-agentes (síntese nos dados locais). Um teste de um dia com IfcOpenShell sem Blender decide se a
-proposta se sustenta antes do documento de desenho.
+agentes (síntese nos dados locais), e um teste de um dia com IfcOpenShell sem Blender confirmou a
+proposta. O documento de desenho e os ADRs estão no repo e aguardam a aprovação do usuário.

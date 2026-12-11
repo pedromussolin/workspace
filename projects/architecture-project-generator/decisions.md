@@ -15,9 +15,7 @@ Em "Quem", quem decide.
 
 | # | Decisão | Quem | Data | Motivo |
 |---|---|---|---|---|
-| P2 | Arquitetura da primeira versão: peças, fronteiras e o que fica fora | usuário | 08/12/2026 | proposta em `debate-20261211/3-sintese.md` (dados locais); depende do teste de um dia; vira ADR no repo |
-| P3 | Ferramentas: linguagem, pacotes, testes, lint e formatação, CI, idioma do código e da documentação | usuário | 08/12/2026 | vira ADR no repo; cada uma precisa funcionar num repo SHA-256; já decididos React (D10) e dependências declaradas (D15) |
-| P4 | Regras de IA do repo (`AGENTS.md`, `CLAUDE.md`, convenções e como cada regra é verificada) | usuário | 08/12/2026 | vira ADR no repo |
+| P2 | Arquitetura da primeira versão: peças, fronteiras e o que fica fora | usuário | 08/12/2026 | o teste de um dia passou; o desenho está no repo (`docs/superpowers/specs/2026-12-11-architecture-app-design.md`) e aguarda a aprovação; os ADRs 0003 e 0007 estão como `proposed` |
 | P5 | Esta pasta guarda a continuidade e as decisões do produto ficam nos ADRs do repo (proposta, já em uso no `CLAUDE.md` desta pasta) | usuário | 08/12/2026 | uma fonte da verdade por assunto |
 
 ## Tomadas
@@ -42,3 +40,6 @@ Em "Quem", quem decidiu.
 | D14 | Um profissional confere e assina o projeto. O app mira "executivo para conferência", com o nível em cada saída e a lista de pendências para o responsável técnico | usuário | 11/12/2026 | a norma de reforma em condomínio pede responsável técnico (a confirmar no texto da norma) |
 | D15 | Dependências declaradas no projeto (`pyproject.toml`, depois `package.json`), nada instalado solto na máquina; o teste de um dia já segue isso | usuário | 11/12/2026 | pedido do usuário |
 | D16 | Atualizar esta pasta a cada passo do trabalho no repo, com o checkpoint | usuário | 11/12/2026 | pedido do usuário |
+| D17 | O usuário desenha no visualizador, com edições simples feitas como operações; o Bonsai só abre o arquivo até o passo 10: ADR 0004 do repo | usuário | 11/12/2026 | as paredes do apartamento são estruturais, então desenhar é mexer no layout |
+| D18 | Ferramentas e idioma (fecha a P3): ADR 0008 do repo | usuário | 11/12/2026 | o mesmo padrão do workspace no Python |
+| D19 | Regras de IA do repo no modelo do workspace (fecha a P4): ADR 0009 do repo | usuário | 11/12/2026 | modelo que o usuário já usa |
