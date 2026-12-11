@@ -64,11 +64,19 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
 - Pergunta aberta para o passo 4 (O1 no registro): se a regra "não mexer em parede encostada em
   elemento fixo" vale também para as paredes estruturais, ou só para pilares e shafts.
 - Passagem para um chat novo, que retoma da tarefa 8: `~/.local/share/workspace/projects/architecture-project-generator/HANDOFF-20261211-execucao-passo-1-tarefa-8.md`.
+- Tarefa 8 (planta SVG cotada, 3D em glb e cache por versão do modelo): na `main` em `58a1cd8`,
+  com push; 161 testes. A revisão pediu a classe `dim` nas linhas de cota; junto entraram o cache
+  gravado por arquivo temporário único (a API vai pedir em paralelo) e o erro em português para
+  modelo sem pavimento.
+- Tarefa 9 (linha de comando) despachada a partir de `58a1cd8`, com as decisões R16 a R18 sobre
+  códigos de saída que o plano deixava em aberto.
+- Contrato do imóvel lido: a conclusão sobre alterações e prazos está só nos dados locais, em
+  `apartment/analysis/contrato-alteracoes.md`.
 
 ## Branches e worktrees
 
-- `architecture-project-generator`: `main` em `05e1fc8`, igual a `origin/main`; nenhum worktree
-  de agente aberto.
+- `architecture-project-generator`: `main` em `58a1cd8`, igual a `origin/main`; worktree
+  `task-9` aberto (branch `agent/task-9`).
 - Worktrees dos agentes em `~/.local/share/workspace/projects/architecture-project-generator/worktrees/task-N`,
   branch `agent/task-N`; cada um é removido depois que a tarefa entra na `main`.
 - Dados locais, fora do git, em `~/.local/share/workspace/projects/architecture-project-generator/`:
@@ -79,6 +87,6 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
 
 ## Próximo passo
 
-Num chat novo, continuar do handoff da tarefa 8: despachar a tarefa 8 (geradores SVG e glb) com a
-R7 do registro da execução e seguir até a 12, depois a revisão final. Antes da tarefa 11, o usuário
-instala o mise. Em paralelo: ler o contrato e tirar dele a data-limite das alterações.
+Revisar a tarefa 9 (linha de comando) quando o agente entregar, juntar na `main` e seguir para a
+10 (API), depois 11 e 12 e a revisão final, pelo registro da execução. Antes da tarefa 11, o
+usuário instala o mise.
