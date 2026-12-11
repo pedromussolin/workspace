@@ -40,7 +40,8 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
 - O usuário aprovou o desenho (D20), e os ADRs 0003 e 0007 passaram a `accepted`.
 - O desenho foi corrigido: a leitura de PDF não usa o PyMuPDF, que tem licença AGPL.
 - O plano do passo 1 (esqueleto) está em `docs/superpowers/plans/2026-12-11-step-1-skeleton.md`,
-  com 12 tarefas, e aguarda a revisão do usuário e a escolha do modo de execução.
+  com 12 tarefas. O usuário aprovou o plano e escolheu a execução por subagentes, num chat novo.
+- Passagem para o chat da execução: `~/.local/share/workspace/projects/architecture-project-generator/HANDOFF-20261211-execucao-passo-1-esqueleto.md`.
 
 ## Branches e worktrees
 
@@ -53,7 +54,7 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
 
 ## Próximo passo
 
-O usuário revisa o plano do passo 1 e escolhe o modo de execução: subagentes, com revisão por
-tarefa, ou execução direta no chat. Depois, executar as 12 tarefas. Os agentes trabalham em
-worktrees, e o controlador junta, roda o `scripts/check` e faz o push. Em paralelo: ler o contrato
-e tirar dele a data-limite das alterações.
+Retomar pela passagem de 11/12 (execução do passo 1) e executar o plano com subagentes, uma tarefa
+por vez, cada uma revisada antes da próxima. Os agentes trabalham em worktrees, e o controlador
+junta, roda o `scripts/check` e faz o push. Antes da tarefa 11, o usuário instala o mise. Em
+paralelo: ler o contrato e tirar dele a data-limite das alterações.
