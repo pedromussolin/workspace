@@ -22,7 +22,8 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
   linhas; cotas, áreas e códigos de esquadria em texto). O memorial diz que o prédio é de alvenaria
   estrutural e traz a tabela de pontos elétricos por ambiente.
 - O teste de um dia (modelo IFC sem Blender, regras, planta SVG cotada, 3D em glb, cópia IFC 2x3,
-  git SHA-256) está rodando em `spike-ifc/` nos dados locais.
+  git SHA-256) passou nos 7 itens. O resultado e as surpresas da API 0.9 estão na seção 10 do
+  `3-sintese.md`. Falta abrir o visualizador num navegador e o IFC no Bonsai.
 
 ## Branches e worktrees
 
