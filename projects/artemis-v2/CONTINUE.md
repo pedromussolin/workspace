@@ -12,6 +12,16 @@ Este arquivo foi montado em 26/10/2026 a partir do status do `README.md` e do hi
 
 ### 11/12/2026
 
+**Passagem de chat (11/12, noite, P7 e tela única):** retomar pela passagem privada
+`~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261211-p7-tela-unica-e-release-sandbox.md`,
+que substitui a de 11/12 (fim do dia).
+- **Commitadas, fora da release:** P11 (TS-6132), BFF da P9 e da P17, front da P6 e da P17, cada uma
+  com a suíte do agente passando e as telas revisadas por agente novo.
+- **P7 (TS-6128) fica na sprint** (Pietro): marcar dias anteriores gera um lote por dia por padrão.
+- **Tela única de lotes de liquidação por etapa:** desenho em andamento; o lote aberto de fundo com
+  conciliação vai em dois passos, "Enviar para conciliação" e "Aprovar".
+- **Cards da VM e do ML** (TS-5738, TS-5750 a 5755): concluídos com as estimativas como horas.
+
 **Passagem de chat (11/12, fim do dia, release na sandbox):** retomar pela passagem privada
 `~/.local/share/workspace/projects/artemis-v2/HANDOFF-20261211-release-sandbox-p10-e-raia-das-telas.md`,
 que substitui a de 10/12.
@@ -926,9 +936,9 @@ O README e o histórico não registram branches nem worktrees. O código da V2 v
 2. **Linha do 1043:** conferir o fechamento pela operação e atualizar as evidências.
 3. **4, 81 e 1406:** validados em 03/12. Falta medir a diferença publicado × entrou no lote (D9)
    nos quatro.
-4. **Performance** (passagem `HANDOFF-20261211-release-sandbox-p10-e-raia-das-telas.md`): depois dos
-   merges da sandbox, tags e argocd; P11 e o agente de BFF da raia das telas, depois o front e a P7,
-   até 15/12.
+4. **Performance** (passagem `HANDOFF-20261211-p7-tela-unica-e-release-sandbox.md`): fechar o
+   desenho da tela única de lotes (apresentar as abordagens); P7 na cessão e no BFF; montar a release
+   da sandbox com as entregas commitadas; depois dos merges, tags e argocd; até 15/12.
 5. **Card do beat:** continua parado.
 6. **Depois:** cards da migration (`idle_in_transaction_session_timeout`, `lock_timeout`,
    `pg_blocking_pids`); janela de 24/11 (GDM-374, TS-5925, Parte A, C2); D42, D43, B31, DBA,
