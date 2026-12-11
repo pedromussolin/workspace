@@ -129,6 +129,13 @@ def _head_ref(repo: Path, branch: str) -> str | None:
     return None
 
 
+def _ahead_of_base(repo: Path, branch: str, base_branch: str) -> bool:
+    """Whether `branch` holds commits `origin/<base>` lacks. A merged PR from a branch of the same
+    name (another person's release of that date) does not mean this release is in the base."""
+    tip = gitops.rev(repo, _local(branch)) or gitops.rev(repo, _origin(branch))
+    return tip is not None and gitops.count(repo, f"{_origin(base_branch)}..{tip}") > 0
+
+
 def _code_branch(includes: tuple[str, ...], day: date) -> str:
     return includes[0] if len(includes) == 1 else f"release/{text.compact(day)}"
 
@@ -215,7 +222,7 @@ def _repo_items(
     plan_["repos"][name] = {"shape": shape, "code_branch": code_branch, "environments": {}}
     code_prs = gh.prs(entry.slug, head=code_branch, base=config.base_branch)
     merged = [pr for pr in code_prs if pr.merged_at]
-    if merged:
+    if merged and not _ahead_of_base(repo, code_branch, config.base_branch):
         plan_["skipped"].append(name)
         plan_["known"][name] = _known(entry, max(merged, key=lambda pr: pr.number))
         return []

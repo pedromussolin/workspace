@@ -220,9 +220,17 @@ def test_repeated_publish_is_a_no_op(ready, fake_gh, capsys):  # noqa: F811
     assert [record["repos"][name]["code_pr"] for name in ("repo-a", "repo-b")] == [1, 1]
 
 
+def merge_into_origin_master(world, name, branch):
+    world.git(name, "checkout", "-q", "master")
+    world.git(name, "merge", "-q", "--no-edit", branch)
+    world.git(name, "push", "-q", "origin", "master")
+    world.git(name, "fetch", "-q", "origin")
+
+
 def test_merged_code_pr_is_skipped(ready, fake_gh, capsys):  # noqa: F811
     drafts(ready)
     fake_gh.add_pr("acme/repo-b", 5, ONLY, "master", state="MERGED", merged_at=MERGED)
+    merge_into_origin_master(ready, "repo-b", ONLY)
     out, (code, result, err) = run_all(capsys)
     assert code == 0, err
     assert not any(line.startswith("repo-b") for line in out["calls"])
@@ -238,6 +246,17 @@ def test_merged_code_pr_is_skipped(ready, fake_gh, capsys):  # noqa: F811
     }
     record = json.loads((ready.release_dir() / "published.json").read_text())
     assert record["repos"]["repo-b"]["code_pr"] == 5
+
+
+def test_merged_pr_of_another_release_with_the_same_name_is_not_skipped(ready, fake_gh, capsys):  # noqa: F811
+    drafts(ready)
+    fake_gh.add_pr("acme/repo-a", 7, CODE, "master", state="MERGED", merged_at=MERGED)
+    out, (code, result, err) = run_all(capsys)
+    assert code == 0, err
+    assert any(line.startswith("repo-a") for line in out["calls"])
+    row = next(row for row in result["repos"] if row["repo"] == "repo-a")
+    assert row["skipped"] is False
+    assert row["code_pr"] not in (None, 7)
 
 
 def merge_into_origin_sandbox(world):
