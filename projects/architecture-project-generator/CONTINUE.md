@@ -48,11 +48,14 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
   sobre conflitos do plano) está em `.superpowers/sdd/2026-12-11-step-1-skeleton/progress.md`,
   dentro do repo e fora do git.
 - Tarefa 1 (ferramentas do Python, `scripts/check`): revisada e na `main` em `895a462`, com push.
-- Tarefas 2 (acesso ao IFC) e 3 (banco) em execução, em paralelo, cada uma no seu worktree.
+- Tarefas 2 (acesso ao IFC) e 3 (banco), feitas em paralelo: revisadas e na `main` em `7caba67`,
+  com push. A revisão da 2 pediu dois testes a mais (parede girada e filtro de elementos), já
+  feitos. 15 testes passando.
+- Tarefa 4 (pasta do projeto e registro de operações) em execução.
 
 ## Branches e worktrees
 
-- `architecture-project-generator`: `main` em `895a462`, igual a `origin/main`.
+- `architecture-project-generator`: `main` em `7caba67`, igual a `origin/main`.
 - Worktrees dos agentes em `~/.local/share/workspace/projects/architecture-project-generator/worktrees/task-N`,
   branch `agent/task-N`; cada um é removido depois que a tarefa entra na `main`.
 - Dados locais, fora do git, em `~/.local/share/workspace/projects/architecture-project-generator/`:
@@ -63,6 +66,6 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
 
 ## Próximo passo
 
-Revisar as tarefas 2 e 3 quando os agentes terminarem, juntar na `main` e seguir para a tarefa 4,
-pelo registro da execução. Antes da tarefa 11, o usuário instala o mise. Em paralelo: ler o
+Revisar a tarefa 4 quando o agente terminar, juntar na `main` e seguir para a tarefa 5
+(transação, desfazer e recuperação), pelo registro da execução. Antes da tarefa 11, o usuário instala o mise. Em paralelo: ler o
 contrato e tirar dele a data-limite das alterações.
