@@ -15,7 +15,6 @@ Em "Quem", quem decide.
 
 | # | Decisão | Quem | Data | Motivo |
 |---|---|---|---|---|
-| P2 | Arquitetura da primeira versão: peças, fronteiras e o que fica fora | usuário | 08/12/2026 | o teste de um dia passou; o desenho está no repo (`docs/superpowers/specs/2026-12-11-architecture-app-design.md`) e aguarda a aprovação; os ADRs 0003 e 0007 estão como `proposed` |
 | P5 | Esta pasta guarda a continuidade e as decisões do produto ficam nos ADRs do repo (proposta, já em uso no `CLAUDE.md` desta pasta) | usuário | 08/12/2026 | uma fonte da verdade por assunto |
 
 ## Tomadas
@@ -43,3 +42,4 @@ Em "Quem", quem decidiu.
 | D17 | O usuário desenha no visualizador, com edições simples feitas como operações; o Bonsai só abre o arquivo até o passo 10: ADR 0004 do repo | usuário | 11/12/2026 | as paredes do apartamento são estruturais, então desenhar é mexer no layout |
 | D18 | Ferramentas e idioma (fecha a P3): ADR 0008 do repo | usuário | 11/12/2026 | o mesmo padrão do workspace no Python |
 | D19 | Regras de IA do repo no modelo do workspace (fecha a P4): ADR 0009 do repo | usuário | 11/12/2026 | modelo que o usuário já usa |
+| D20 | Desenho da primeira versão aprovado (fecha a P2): `docs/superpowers/specs/2026-12-11-architecture-app-design.md` e ADRs 0001 a 0009 do repo | usuário | 11/12/2026 | o teste de um dia confirmou a estrutura, e a verificação do construtor foi incorporada |
