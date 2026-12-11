@@ -1,5 +1,5 @@
 Status: em andamento
-Data: 08/12/2026
+Data: 11/12/2026
 Tags: pessoal, arquitetura, regras-de-ia
 
 # architecture-project-generator: regras do projeto
@@ -24,6 +24,18 @@ Hosts, URLs, credenciais e nomes reais ficam no arquivo local `~/.config/workspa
 ## Dados locais fora do repo
 
 Worktrees, logs, travas, arquivos de deploy e evidências com dados reais ficam em `~/.local/share/workspace/projects/architecture-project-generator/`, criada pelo `ws project new`. Nada dali entra no repo; aqui entra só o caminho.
+
+- `debate-20261211/`: o debate de arquitetura de 11/12/2026; `3-sintese.md` é a proposta final.
+- `spike-ifc/`: testes descartáveis, cada um com as dependências declaradas no próprio
+  `pyproject.toml` (D15).
+- `apartment/`: cópia dos documentos do imóvel do usuário (planta, memorial descritivo, contrato) e
+  as análises. São dados pessoais: nunca entram neste repo nem no repo do produto. O caminho de
+  origem e o nome do empreendimento ficam no arquivo privado.
+
+## Ritmo
+
+Atualize esta pasta a cada passo concluído no trabalho do repo (onde parei, próximo passo,
+decisões), com o checkpoint, sem esperar o fim da sessão (D16).
 
 ## Repositórios envolvidos
 
