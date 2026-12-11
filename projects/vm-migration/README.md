@@ -21,7 +21,9 @@ outros devs.
 - **Fora deste projeto:** a liquidação do Mercato Libero, que roda na mesma máquina mas vai para
   a Artemis V2 (`projects/artemis-v2/tasks/13-mercato-libero-settlement.md`).
 - **Fase atual:** implementação das Automações em branches locais; o Consultar API foi revisto
-  em 26/11 para endpoint e corpo livres com variáveis anteriores (T60 e T61), ainda por implementar.
+  em 26/11 para URL livre, GET ou POST em qualquer rota, parâmetros sincronizados com a URL
+  como no Postman, referências `{{nome}}` e Testar conexão com prévia da tabela (T60 a T78),
+  ainda por implementar.
 
 ## Tarefas
 
@@ -29,9 +31,10 @@ Uma tarefa por arquivo em `tasks/`; esta tabela é o índice. As tarefas 02 a 12
 relatórios, ficam no épico "Migração VM" do Jira.
 
 Os títulos e status sincronizados abaixo preservam o histórico do plano. Para implementar o
-Consultar API, usar o [desenho vigente das T60 e T61](decisions.md#consultar-api-vigente), com
+Consultar API, usar o [desenho vigente das T60 a T88](decisions.md#consultar-api-vigente), com
 T57 e T58 mantidas. Substitui o catálogo fixo e a descoberta via openapi. Os detalhes de desenho
-em aberto são as D14 a D19. O ponto de retomada está no [CONTINUE.md](CONTINUE.md).
+do Consultar API estão todos decididos. As rotas de origem ficam só com os dados que faltam
+(T81). O ponto de retomada está no [CONTINUE.md](CONTINUE.md).
 
 | # | Tarefa | Status |
 |---|---|---|
@@ -66,7 +69,7 @@ em aberto são as D14 a D19. O ponto de retomada está no [CONTINUE.md](CONTINUE
 | 21 | [Rota de consulta de contratos no platform-cessao](tasks/21-ts-5729-cessao-report-queries.md) | TS-5729 | Nova função | dev-a0893bc9a2 | em andamento |
 | 22 | [Rota de consulta de liquidação no platform-cessao](tasks/22-ts-5730-cessao-report-queries.md) | TS-5730 | Nova função | dev-a0893bc9a2 | em andamento |
 | 23 | [Validar as rotas do platform-cessao contra o SQL dos scripts](tasks/23-ts-5731-cessao-report-queries.md) | TS-5731 | Tarefa | dev-a0893bc9a2 | a fazer |
-| 24 | [Posição de ativos no data-lake-api: lista opcional, VLTS I e prévia SQL](tasks/24-ts-5742-lake-stock-position.md) | TS-5742 | Melhoria | dev-a0893bc9a2 | em andamento |
+| 24 | [Posição de ativos no data-lake-api: lista opcional e VLTS I](tasks/24-ts-5742-lake-stock-position.md) | TS-5742 | Melhoria | dev-a0893bc9a2 | em andamento |
 | 25 | [Posição de ativos e consulta do OCR no data-lake-api: ramos Dayvale e FBRX3](tasks/25-ts-5743-lake-stock-position.md) | TS-5743 | Melhoria | dev-a0893bc9a2 | a fazer |
 | 26 | [Validar as rotas do data-lake-api contra o SQL dos scripts](tasks/26-ts-5732-lake-stock-position.md) | TS-5732 | Tarefa | dev-a0893bc9a2 | a fazer |
 | 27 | [Shared: conexão do tipo API para os microsserviços, a GalaPay e a CVM](tasks/27-ts-5707-shared-api-connection.md) | TS-5707 | Nova função | dev-a0893bc9a2 | em validação |
@@ -107,7 +110,7 @@ por natureza (T21). Consultar API e Disparar e-mail viram blocos separados (T22,
 T16), o disparo reaproveita o módulo de e-mail do shared com cópia e anexo (T26), e os fluxos de
 e-mail ficam na mesma tabela do Envio de Relatórios (T25). Os blocos de arquivo viram "Buscar
 arquivos" e "Gravar arquivos" (T27), e os destinatários, inclusive clientes, ficam no Entra ID
-(T28). Em aberto: nome da tabela (D10) e como o cliente entra no Entra ID (D11).
+(T28). Nomes das tabelas na T91 e clientes como convidados no Entra ID na T88.
 
 25/11/2026: o Consultar API passa a descobrir rotas e contratos pela descrição openapi/swagger
 dos serviços habilitados em env var JSON, sem lista manual de rotas nem catálogo fixo no
@@ -125,3 +128,51 @@ campo em edição, inclusive no corpo, em uma estrutura que o shared resolverá 
 (T61). Permanecem o mapeamento salvo (T57) e o bloco Calcular data/hora (T58). Sintaxe das
 referências e composição exata da requisição ficam na D19. Somente documentação nesta sessão,
 com handoff para retomada; nenhuma implementação ou escrita no Jira.
+
+26/11/2026, respostas da D19: o usuário escolhe o serviço da env var, que traz a URL base, e
+digita o caminho relativo; só GET (T62, fecha a D14). Parâmetros em chave e valor, como no
+Postman, e cabeçalhos montados pela aplicação (T63). Referências `{{nome}}` com o nome do
+bloco Calcular data/hora, número mantido como número no corpo e variável inexistente marcada
+no editor (T64). Botão Adicionar data, que cria o bloco antes do bloco em edição, e data base
+igual à data de execução do subfluxo (T65). Sem Ver SQL nem prévia; no lugar, Testar conexão
+(T66, fecha a D18). Em aberto: corpo com GET, codificação, variável inexistente na execução
+e Testar conexão (D19), paginação (D16), listas (D15), restante das datas (D17) e a D5.
+
+26/11/2026, URL e parâmetros: o shared codifica a URL ao montar a chamada (T67). URL e lista
+de chave e valor sincronizam nos dois sentidos, como no Postman, e aceitam variáveis do
+Calcular data/hora ou a data base (T68). Em aberto na D19: se uma referência no caminho, como
+`/relatorios/{{data}}`, aparece numa lista, sem virar parâmetro da query string.
+
+26/11/2026, D5, D15, D16 e reprocessamento: POST só nas rotas de leitura listadas na env var,
+com corpo JSON (T69). Uma linha por item da lista escolhida, lista interna só quando
+escolhida (T70, fecha a D15). Paginação opcional por página ou deslocamento (T71, fecha a
+D16). Autenticação como hoje (T72, fecha a D5). Reprocessar usa a data base da execução
+original e Executar agora a atual (T73). A TS-5729 prevê cursor, prévia SQL e token de
+serviço, que precisam ser revistos.
+
+26/11/2026, D19: qualquer rota POST, com seletor GET ou POST e corpo só no POST (T74,
+substitui a lista de rotas da T69). Variáveis do caminho numa segunda lista (T75). Variável
+inexistente na execução falha o bloco (T76). Testar conexão com status e corpo da resposta,
+escolha das colunas e prévia da tabela (T77). Caminho e parâmetros guardados separados
+(T78). Em aberto na D19: limite e cursor da paginação. A variável vale só no subfluxo em
+que é criada (T79), e as referências seguem a T80 ao renomear, remover ou mover blocos.
+
+26/11/2026, rotas de origem: ficam só os dados que nenhuma rota devolve hoje (contratos por
+data de cessão e vencimento, liquidação por pagamento, posição de ativos sem lista e com os
+ramos novos, OCR) e as validações; saem namespace novo, cursor, prévia SQL, rota de opções e
+token (T81). As rotas do platform-cessao paginam com `page` e `per_page` (T82). Lacunas
+para migrar os scripts: agregado do write-off no lake, token e limite da GalaPay e o zip
+CSV da CVM (D20).
+
+26/11/2026, write-off: rota nova no módulo `mp_reports` do data-lake-api, irmã da
+`GET /pdd-by-aging`, na TS-5741 (T83). A D20 fica com a GalaPay e a CVM.
+
+26/11/2026, pendências fechadas: paginação (T84), Calcular data/hora (T85), confirmação do
+teste com POST (T86), GalaPay e CVM (T87) e clientes como convidados no Entra ID (T88).
+
+26/11/2026, como os scripts: as rotas novas não paginam e leem a réplica (T89, substitui a
+T82). A ordem dos relatórios fica num bloco novo, Ordenar (T90).
+
+26/11/2026, decisões do projeto: nomes das tabelas (T91), download desmarcado por padrão
+(T92), a EC2 segue até o último item migrar (T93) e o Service Report lido em partes (T94).
+Em aberto: D1 (nome do projeto) e D2 (destino de cada item).

@@ -29,6 +29,9 @@ Scripts:
 
 A emissão dos boletos da Padtek na GalaPay fica fora deste card: aqui entra só o envio.
 
+Entra também a rota nova do write-off mensal no data-lake-api (T83): módulo `mp_reports`, irmã da `GET /pdd-by-aging`, com um ou mais fundos, data da métrica, data do write-off e dias de atraso, devolvendo por fundo contratos, parcelas, valor presente e PDD.
+
 ## Pronto quando
 
+- Rota do write-off com testes e SQL em src/infra/redshift/queries.
 - Anexos e totais batem por uma semana (nos mensais, uma execução) e linhas desativadas.

@@ -19,7 +19,7 @@ synced = 2026-11-25
 
 ## Contexto
 
-Consulta Liquidação por processo ou pagamento (junta parcela, contrato e lote), com janela, estado, extratos, identificador e agrupar_por.
+Consulta Liquidação por processo ou pagamento (junta parcela, contrato e lote), com janela, estado, extratos, identificador e agrupar_por. Sem paginação, lendo a réplica como os scripts (T89), e sem prévia SQL (T81).
 
 Também atende os envios de liquidação fora das ondas iniciais:
 
@@ -28,5 +28,5 @@ Também atende os envios de liquidação fora das ondas iniciais:
 
 ## Pronto quando
 
-- Rota com testes cobrindo as duas granularidades e a prévia SQL.
+- Rota com testes cobrindo as duas granularidades.
 - Janela por mês e filtro por motivo de rejeição cobertos por teste.

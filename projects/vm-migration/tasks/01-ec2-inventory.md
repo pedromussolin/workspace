@@ -101,7 +101,8 @@ time de operações ficam neste projeto, e a liquidação do Mercato Libero vai 
 
 ## O que foi levantado
 
-- [ ] Data de saída do Rafael e até quando a máquina e os acessos dele valem (D3).
+- [ ] Data de saída do Rafael. A máquina segue até o último item migrar, e os acessos dele
+      saem na saída (T93).
 - [ ] Sessão de passagem com o Rafael (TS-5565): pedir que mostre cada tela e rotina rodando.
 - [x] Agendamentos: o orquestrador (laço que lê a agenda no Redshift) e três tarefas do Windows.
       Não há crontab nem systemd: a máquina é Windows. A agenda real fica para conferir (ver
@@ -177,7 +178,7 @@ Mercato Pago, CL clientes e áreas, BD Bluedeck, Compliance e Simplix, PT telas.
 | MP23 | Retirada semanal de recusados CITTI/NPL (BGT) | agendado | externos: administrador BGT e MeLib | segunda 05:00 | réplica da cessão, Redshift, SMTP, disco da VM | envio de relatórios (TS-5725): rota de liquidação, rejeitados por motivo | ativo |
 | MP24 | Retirada semanal de recusados NP (Fynvest) | agendado | externos: administrador Fynvest e MeLib | segunda 05:00 | réplica da cessão, Redshift, SMTP, disco da VM | envio de relatórios (TS-5725): rota de liquidação, rejeitados por motivo | ativo |
 | MP25 | Estornos mensais (valores negativos) | agendado | cliente externo MeLib | dia 25, 14:00 | Redshift, SFTP, chave SFTP, SMTP, disco da VM | envio de relatórios (TS-5741): regra nomeada sobre os File 4 do SFTP (TS-5712) | ativo |
-| MP26 | Aviso de write-off mensal | agendado | administrador BGT e interno | dia 25, 15:00 | Redshift, SMTP | envio de relatórios (TS-5741): posição de ativos com regra nomeada (TS-5712) | ativo |
+| MP26 | Aviso de write-off mensal | agendado | administrador BGT e interno | dia 25, 15:00 | Redshift, SMTP | envio de relatórios (TS-5741): rota própria do write-off no data-lake-api (T83) | ativo |
 | MP27 | Baixa contábil por contrato (planilha) | ferramenta manual | operação ou tesouraria, a pedido do MeLib [H] | manual, sem agenda | API da cessão, datawall, Redshift, disco da VM | desligar: a tela de baixa massiva faz o mesmo e vai para a Artemis V2 (TS-5705) | ativo |
 | MP28 | Baixa contábil por parcela (planilha) | ferramenta manual | operação ou tesouraria, a pedido do MeLib [H] | manual, sem agenda | datawall, Redshift, disco da VM | Artemis V2 (TS-5705): baixa por parcela na mesma tela de baixa massiva [H] | ativo |
 | MP29 | Destravar aptos (versão antiga) | ferramenta manual | ninguém deveria usar | manual, sem agenda | réplica da cessão, API da cessão, datawall, disco da VM, driver ODBC | desligar: apagar (substituído pelo destravar aptos atual) | ? |
@@ -339,7 +340,7 @@ consultas só leitura no Redshift (ver "Fontes").
 **Pietro Nett**
 - D2: aceitar os destinos propostos, e quem fica com os dois projetos novos (Tesouraria e
   Compliance), com os 4 envios fora dos 25 da TS-5717 e com as ferramentas manuais do Bluedeck.
-- D3: data de saída do Rafael, e até quando a máquina e os acessos dele valem.
+- D3: decidida na T93 (a máquina segue até o último item migrar); falta a data de saída.
 - A Artemis V2 absorve também as cargas de liquidação fora do Mercato Pago (Omnis e Voltis, PT29 e
   PT33) e a baixa contábil por parcela (MP28)?
 

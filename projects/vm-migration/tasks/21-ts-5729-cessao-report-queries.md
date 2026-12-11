@@ -19,11 +19,11 @@ synced = 2026-11-25
 
 ## Contexto
 
-Base do namespace novo (paginação com teto e cursor, prévia SQL), consulta Contratos, rota de opções dos filtros sem identificadores de acesso e token de serviço se D5 pedir.
+Consulta Contratos, sem paginação, lendo a réplica como os scripts (T89). Saíram com o editor livre (T81): namespace novo, cursor, prévia SQL, rota de opções dos filtros e token de serviço.
 
 A consulta Contratos também filtra pela data de vencimento da parcela, para a cobrança diária do FIDC Fornecedores (títulos que vencem no dia).
 
 ## Pronto quando
 
-- Rotas com testes e documentação; prévia SQL devolvida junto.
+- Rota com testes e documentação.
 - Filtro por vencimento da parcela coberto por teste.

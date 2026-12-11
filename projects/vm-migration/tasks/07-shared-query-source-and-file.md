@@ -18,7 +18,7 @@ Estimativa: 16,5 dias sem IA, 8 com IA.
   (`src/modules/report_transfer/business/receivables.py:500`) [C]: a regra "conexão API exige
   consulta" entra no mesmo lugar.
 - O pós-envio "copiar original" exige que a origem aceite gravação, e uma API nunca aceita [C].
-- O shared-service não tem biblioteca de planilha; a D4 já propõe o `openpyxl` para o Service
+- O shared-service não tem biblioteca de planilha; a T94 adota o `openpyxl` para o Service
   Report.
 
 ## Itens

@@ -28,3 +28,11 @@ Scripts:
 ## Pronto quando
 
 - Anexos e totais batem por uma semana (no mensal, uma execução), fluxos ligados e linhas dos scripts desativadas.
+
+## Migration das automações (11/12/2026)
+
+A T100 cria as automações por migration no shared, desligadas e sem destinatários. Desta onda
+entram as cessões diárias, as cessões mensais e os vencimentos. A pendura, a cobrança, o fee
+mensal e o aviso do Jurídico ficam de fora: precisam de valor calculado no corpo, de outro e-mail
+quando não há linhas ou do mês por extenso. Na mesma migration também entram a base de operações
+do FIDC FBRX3 e o estoque diário do FIDC VLTS I. Situação em `CONTINUE.md` (11/12).

@@ -15,11 +15,11 @@ due = 2026-11-23
 sprint = "TETRIS - Sprint 16.6.41"
 synced = 2026-11-25
 +++
-# 24 — Posição de ativos no data-lake-api: lista opcional, VLTS I e prévia SQL
+# 24 — Posição de ativos no data-lake-api: lista opcional e VLTS I
 
 ## Contexto
 
-Lista de contratos opcional e resposta paginada na rota de posição de ativos, ramo credit_portfolio (VLTS I) e endpoint da prévia SQL.
+Lista de contratos opcional, com a resposta completa, sem paginação (T89), na rota de posição de ativos, e ramo credit_portfolio (VLTS I). O endpoint da prévia SQL saiu com o editor livre (T81), e o write-off tem rota própria (T83).
 
 ## Pronto quando
 
