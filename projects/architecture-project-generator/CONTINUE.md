@@ -43,9 +43,18 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
   com 12 tarefas. O usuário aprovou o plano e escolheu a execução por subagentes, num chat novo.
 - Passagem para o chat da execução: `~/.local/share/workspace/projects/architecture-project-generator/HANDOFF-20261211-execucao-passo-1-esqueleto.md`.
 
+11/12/2026, execução do passo 1 por subagentes:
+- O registro da execução (modelos por tarefa, varredura prévia do plano e as decisões R1 a R10
+  sobre conflitos do plano) está em `.superpowers/sdd/2026-12-11-step-1-skeleton/progress.md`,
+  dentro do repo e fora do git.
+- Tarefa 1 (ferramentas do Python, `scripts/check`): revisada e na `main` em `895a462`, com push.
+- Tarefas 2 (acesso ao IFC) e 3 (banco) em execução, em paralelo, cada uma no seu worktree.
+
 ## Branches e worktrees
 
-- `architecture-project-generator`: `main` em `7dd889b`, igual a `origin/main`; sem worktrees.
+- `architecture-project-generator`: `main` em `895a462`, igual a `origin/main`.
+- Worktrees dos agentes em `~/.local/share/workspace/projects/architecture-project-generator/worktrees/task-N`,
+  branch `agent/task-N`; cada um é removido depois que a tarefa entra na `main`.
 - Dados locais, fora do git, em `~/.local/share/workspace/projects/architecture-project-generator/`:
   - `debate-20261211/`: contexto, relatórios e síntese;
   - `spike-ifc/`: teste descartável, com `pyproject.toml` próprio;
@@ -54,7 +63,6 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
 
 ## Próximo passo
 
-Retomar pela passagem de 11/12 (execução do passo 1) e executar o plano com subagentes, uma tarefa
-por vez, cada uma revisada antes da próxima. Os agentes trabalham em worktrees, e o controlador
-junta, roda o `scripts/check` e faz o push. Antes da tarefa 11, o usuário instala o mise. Em
-paralelo: ler o contrato e tirar dele a data-limite das alterações.
+Revisar as tarefas 2 e 3 quando os agentes terminarem, juntar na `main` e seguir para a tarefa 4,
+pelo registro da execução. Antes da tarefa 11, o usuário instala o mise. Em paralelo: ler o
+contrato e tirar dele a data-limite das alterações.
