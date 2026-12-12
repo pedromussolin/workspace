@@ -68,15 +68,18 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
   com push; 161 testes. A revisão pediu a classe `dim` nas linhas de cota; junto entraram o cache
   gravado por arquivo temporário único (a API vai pedir em paralelo) e o erro em português para
   modelo sem pavimento.
-- Tarefa 9 (linha de comando) despachada a partir de `58a1cd8`, com as decisões R16 a R18 sobre
-  códigos de saída que o plano deixava em aberto.
+- Tarefa 9 (linha de comando `archgen`): na `main` em `4107bab`, com push; 183 testes. As decisões
+  R16 a R18 fixaram os códigos de saída que o plano deixava em aberto, e a R20 pôs em português os
+  erros de uso que o `argparse` escrevia em inglês. A revisão aprovou sem achado importante.
+- Tarefa 10 (API local) despachada a partir de `4107bab`, com a R19 (desfazer como dono, códigos
+  de erro e pasta do visualizador).
 - Contrato do imóvel lido: a conclusão sobre alterações e prazos está só nos dados locais, em
   `apartment/analysis/contrato-alteracoes.md`.
 
 ## Branches e worktrees
 
-- `architecture-project-generator`: `main` em `58a1cd8`, igual a `origin/main`; worktree
-  `task-9` aberto (branch `agent/task-9`).
+- `architecture-project-generator`: `main` em `4107bab`, igual a `origin/main`; worktree
+  `task-10` aberto (branch `agent/task-10`).
 - Worktrees dos agentes em `~/.local/share/workspace/projects/architecture-project-generator/worktrees/task-N`,
   branch `agent/task-N`; cada um é removido depois que a tarefa entra na `main`.
 - Dados locais, fora do git, em `~/.local/share/workspace/projects/architecture-project-generator/`:
@@ -87,6 +90,6 @@ fora do board e `instructions/company-repos.md` diz que lá valem só as regras 
 
 ## Próximo passo
 
-Revisar a tarefa 9 (linha de comando) quando o agente entregar, juntar na `main` e seguir para a
-10 (API), depois 11 e 12 e a revisão final, pelo registro da execução. Antes da tarefa 11, o
+Revisar a tarefa 10 (API) quando o agente entregar, juntar na `main` e seguir para a 11 e a 12 e
+a revisão final, pelo registro da execução. Antes da tarefa 11, o
 usuário instala o mise.
